@@ -373,7 +373,6 @@
     </div>
     <div class="utility">
       <div class="badge"><strong>Offline</strong><span>· &nbsp;one local plain-text data file</span></div>
-      <label class="motion" title="Toggle background and interface motion"><span class="motion-text">Motion</span><input type="checkbox" role="switch" aria-label="Motion" checked><span class="switch" aria-hidden="true"></span></label>
     </div>
   </div>
 </header>
@@ -499,7 +498,7 @@
   const root = document.documentElement;
   const scene = one(".scene"), air = one(".air"), base = one(".strands");
   const flow = one(".stream"), art = one(".seal-art"), lock = one(".glass-lock");
-  const motion = one(".motion input"), reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const TAU = Math.PI * 2, clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,n));
   const { sin, cos, pow, PI } = Math;
   let w=0, h=0, ratio=1, pen, tick=0, last=0, elapsed=0, live=false, held=false;
@@ -934,7 +933,7 @@
   }
   observers.push([new MutationObserver(()=>{ glint(); results(actions[0]) }),preview]);
   function sync() {
-    const next=!held&&!document.hidden&&!reduced.matches&&motion.checked;
+    const next=!held&&!document.hidden&&!reduced.matches;
     if(!next) {
       live=false; cancelAnimationFrame(tick); tick=last=0;
       root.dataset.fx="still";
@@ -962,7 +961,6 @@
     }
     pending=null;
   };
-  motion.addEventListener("change",sync);
   document.addEventListener("visibilitychange",sync);
   reduced.addEventListener("change",sync);
   window.addEventListener("pagehide",()=>{ cancelAnimationFrame(tick); live=false; last=tick=0 });
