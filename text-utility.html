@@ -1052,7 +1052,7 @@
   // Fake client name shaped like the real spelling (same rule as the Python engine).
   // Two real IPs must never share one fake (unmask would restore the wrong IP), e.g. client
   // IPs added one by one as /32 ranges. Step to the next free address/network.
-  function uniqueFake(fake,real,reverse){if(reverse[fake]==null||reverse[fake]===real)return fake;const def=fake.includes("[.]"),f=fake.replaceAll("[.]","."),cidr=f.includes("/"),n=cidr?parseNetwork(f):parseAddress(f),step=cidr?(1n<<BigInt(n.bits-n.prefix)):1n,mod=1n<<BigInt(n.bits);for(let i=1n;;i++){const v={...n,value:(n.value+step*i)%mod};let c=cidr?formatNetwork(v):formatAddress(v);if(def)c=c.replaceAll(".","[.]");if(reverse[c]==null||reverse[c]===real)return c;}}
+  function uniqueFake(fake,real,reverse){if(reverse[fake]==null||reverse[fake]===real)return fake;const def=fake.includes("[.]"),f=fake.replaceAll("[.]","."),cidr=f.includes("/"),n=cidr?parseNetwork(f):parseAddress(f),step=cidr?(1n<<BigInt(n.bits-n.prefix)):1n,mod=1n<<BigInt(n.bits);for(let i=1n;;i++){const v={...n,value:(n.value+step*i)%mod};let c=cidr?formatNetwork(v):formatAddress(v);if(def)c=c.replaceAll(".","[.]");if(c!==real&&(reverse[c]==null||reverse[c]===real))return c;}}
   function styledClient(real,label){const up=real===real.toUpperCase()&&real!==real.toLowerCase(),low=real===real.toLowerCase()&&real!==real.toUpperCase(),cased=t=>up?t.toUpperCase():low?t.toLowerCase():t;const words=real.split(" ");if(words.length>1){const tail=[];while(words.length>1&&GENERIC_SUFFIXES.has(words.at(-1).toLowerCase().replace(/\.+$/,"")))tail.unshift(words.pop());return [cased(`Client ${label}`),...tail].join(" ");}for(const sep of ["-","_","."])if(real.includes(sep))return ["Client",label].map(cased).join(sep);return cased(`Client${label}`);}
   function nameVariants(name){const value=String(name).trim().replace(/\s+/g," ");if(!value)return[];if([...value].some(x=>x.codePointAt(0)>127))return[value];const words=value.split(" "),forms=[words];let core=[...words];while(core.length&&GENERIC_SUFFIXES.has(core.at(-1).toLowerCase().replace(/\.$/,""))){core=core.slice(0,-1);if(core.join("").replace(/[^A-Za-z]/g,"").length>=4)forms.push(core);}const out=[];for(const parts of forms)for(const sep of [" ","","-","_","."]){const v=parts.join(sep);if(!out.some(x=>x.toLowerCase()===v.toLowerCase()))out.push(v);}return out.sort((a,b)=>b.length-a.length);}
   function pvalues(p,kind){const configured={domain:p.domains,netbios:p.netbios,host:[],user:p.users,prefix:p.host_prefixes}[kind]||[];return [...configured,...(p.learned?.[kind]||[])];}
@@ -1160,8 +1160,10 @@
     if(network){
       let prefix;if(ctx.source.prefix===ctx.target.prefix)prefix=network.prefix;else prefix=Math.max(ctx.target.prefix,Math.min(ip.bits,ctx.target.prefix+(network.prefix-ctx.source.prefix)));
       const mn={...mapped,prefix,value:mapped.value&maskBits(mapped.bits,prefix)};result=formatNetwork(mn);
-      if(ctx.source.prefix===ctx.target.prefix&&result===formatNetwork(network))result=network.version===4?`${ipv4(network.value)}/${ipv4(maskBits(32,network.prefix))}`:`${formatAddress(network,true)}/${network.prefix}`;
-    }else result=formatAddress(mapped);
+      // By chance a network can map to itself: move it to the other half of its block (same rule as Python _other_half).
+      if(ctx.source.prefix===ctx.target.prefix&&result===formatNetwork(network)&&network.prefix>ctx.source.prefix)result=formatNetwork({...mn,value:mn.value^(1n<<BigInt(network.bits-ctx.source.prefix-1))});
+      else if(ctx.source.prefix===ctx.target.prefix&&result===formatNetwork(network))result=network.version===4?`${ipv4(network.value)}/${ipv4(maskBits(32,network.prefix))}`:`${formatAddress(network,true)}/${network.prefix}`;
+    }else{if(mapped.value===ip.value&&ctx.source.prefix<ip.bits)mapped={...mapped,value:ip.value^(1n<<BigInt(ip.bits-ctx.source.prefix-1))};result=formatAddress(mapped);}
     return defanged?result.replaceAll(".","[.]"):result;
   }
 
