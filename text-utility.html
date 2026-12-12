@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#060c16">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2346d3aa'/%3E%3Cpath d='M32 13a10 10 0 0 0-5 18.7L24.5 49h15L37 31.7A10 10 0 0 0 32 13z' fill='%2307111f'/%3E%3C/svg%3E">
-<title>Sirr | Offline data masking</title>
+<title>Sirr | Private data masking</title>
 <style>
   :root {
     color-scheme:dark;
@@ -124,9 +124,9 @@
   }
   .file-actions button { min-height:50px; padding-inline:21px }
   button::before { width:19px; height:19px; flex:none; background:currentColor; mask:var(--icon) center/contain no-repeat }
-  #openData::before,#createData::before,#maskButton::before,#unmaskButton::before,#copyMasked::before,#copyUnmasked::before,#newCase::before { content:"" }
-  #openData { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 18V6a2 2 0 012-2h5l2 2h7a2 2 0 012 2v2M4 20a2 2 0 01-2-2l2.7-7A1.6 1.6 0 016 10h15a1 1 0 011 1.4L19.5 19A1.5 1.5 0 0118 20Z'/%3E%3C/svg%3E") }
-  #createData,#newCase { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E") }
+  #importData::before,#maskButton::before,#unmaskButton::before,#copyMasked::before,#copyUnmasked::before,#newCase::before { content:"" }
+  #importData { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 18V6a2 2 0 012-2h5l2 2h7a2 2 0 012 2v2M4 20a2 2 0 01-2-2l2.7-7A1.6 1.6 0 016 10h15a1 1 0 011 1.4L19.5 19A1.5 1.5 0 0118 20Z'/%3E%3C/svg%3E") }
+  #newCase { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E") }
   #maskButton { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.9'%3E%3Crect x='4' y='10' width='16' height='11' rx='2.5'/%3E%3Cpath d='M7 10V7a5 5 0 0110 0v3M12 14v3'/%3E%3C/svg%3E") }
   #unmaskButton { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.9'%3E%3Crect x='4' y='10' width='16' height='11' rx='2.5'/%3E%3Cpath d='M7 10V7a5 5 0 0110 0M12 14v3'/%3E%3C/svg%3E") }
   #copyMasked,#copyUnmasked { --icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http%3A//www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='8' y='8' width='13' height='13' rx='2'/%3E%3Cpath d='M16 5V4a1 1 0 00-1-1H5a2 2 0 00-2 2v10a1 1 0 001 1h1'/%3E%3C/svg%3E") }
@@ -155,16 +155,14 @@
   body:has(#workspace:not(.hidden)) .desk { width:min(1260px,100% - 2 * var(--gutter)) }
   body:has(#workspace:not(.hidden)) .intro { padding:0 }
   body:has(#workspace:not(.hidden)) .intro>h1,body:has(#workspace:not(.hidden)) .intro>.lead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-  body:has(#workspace:not(.hidden)) .file { margin-top:24px }
   body:has(#workspace:not(.hidden)) .file-main { padding-block:20px }
   body:has(#workspace:not(.hidden)) .file-intro { align-items:center }
   body:has(#workspace:not(.hidden)) .file-intro h2 { margin:0 }
-  body:has(#workspace:not(.hidden)) .file-intro p { display:none }
   body:has(#workspace:not(.hidden)) .file-icon { width:42px; height:42px; margin:0; border-radius:12px }
   body:has(#workspace:not(.hidden)) .file-actions { max-width:77% }
   body:has(#workspace:not(.hidden)) .file-actions button { min-height:46px; padding-inline:16px }
   #workspace,.grid { display:grid; gap:20px; grid-template-columns:minmax(0,1fr) }
-  #workspace { margin-top:20px }
+  #workspace { margin-top:24px }
   /* Each card is full width; input and result sit side by side for easy comparison. */
   .grid { grid-template-columns:minmax(0,1fr); align-items:start }
   .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start }
@@ -201,11 +199,26 @@
   .restore textarea[readonly] { background:#0a1528; border-color:#334f74; color:#d1e7ff }
   .field-label { display:block; margin:18px 0 8px; font-size:.94rem; font-weight:550; color:#cbdcea }
   .output { position:relative; isolation:isolate }
-  .clients textarea { min-height:118px; margin-top:18px }
+  .clients textarea { min-height:118px; margin-top:14px }
+  .fold { padding:0 }
+  .fold>summary { display:flex; align-items:center; gap:14px; padding:17px var(--panel); list-style:none; border-radius:inherit }
+  .fold>summary::-webkit-details-marker { display:none }
+  .fold>summary::after { content:""; flex:none; width:9px; height:9px; border:solid #a6bfd8; border-width:0 1.8px 1.8px 0; transform:rotate(45deg); margin:-4px 4px 0 auto }
+  .fold[open]>summary::after { transform:rotate(225deg); margin-top:4px }
+  .fold>summary h2 { font-size:1.12rem; letter-spacing:-.01em }
+  .fold-note { color:var(--muted); font-size:.925rem; font-weight:400 }
+  .fold-note b { color:#9be9da; font-weight:600 }
+  .fold-body { padding:0 var(--panel) var(--panel) }
+  .heading .fold-note { margin-left:auto }
+  .notice { margin-bottom:20px; border-color:#835164; margin-top:24px }
+  .remind { margin-top:16px; padding:16px 18px; border:1px solid #8a7440; border-radius:12px; background:#2b2413cc; color:#f4e6c1 }
+  .known { max-height:340px; overflow:auto }
+  #knownFilter { width:100%; margin-top:12px }
+  .missed>span:first-child { color:#cfe0f1; font-family:inherit }
   #workspace .row:not(.case-row) { margin-top:15px }
   #workspace .status:not(:empty):not(span),.summary:not(:empty) { margin-top:13px }
   .clients details { border-top:1px solid var(--line); padding-top:15px; margin-top:20px }
-  .clients summary { width:fit-content; padding:5px }
+  .clients details summary { width:fit-content; padding:5px }
   .preview,.advanced { white-space:pre-wrap; max-height:300px; overflow:auto; overflow-wrap:anywhere }
   .advanced { max-height:240px; margin:12px 0 0 }
   .advanced:empty { display:none }
@@ -217,12 +230,6 @@
   #textFiles { flex:1 1 270px; padding:5px; color:#bacadd }
   input::file-selector-button { margin-right:12px; min-height:38px; padding:6px 12px; border-radius:7px }
   @media(min-width:1091px) {
-    .clients { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); grid-template-rows:auto 1fr auto; column-gap:36px; align-items:start }
-    .clients h2,.clients>.small,.clients details { grid-column:1 }
-    .clients textarea { margin:0; grid-row:1/span 2; grid-column:2; min-height:96px }
-    .clients>.row { grid-column:2; grid-row:3 }
-    .clients details { grid-row:3; padding-top:10px; margin-top:14px }
-    .clients details[open] { grid-column:1/-1; grid-row:4 }
     .files .row button { flex:1 1 auto; padding-inline:11px }
     #textFiles { flex-basis:100% }
   }
@@ -372,7 +379,7 @@
       <span>Sirr</span><bdi class="ar" dir="rtl" lang="ar">سر</bdi>
     </div>
     <div class="utility">
-      <div class="badge"><strong>Offline</strong><span>· &nbsp;one local plain-text data file</span></div>
+      <div class="badge"><strong>Private</strong><span>· &nbsp;everything stays in this browser</span></div>
     </div>
   </div>
 </header>
@@ -387,49 +394,40 @@
     <p class="lead">Mask sensitive details before sharing with AI. Restore them in the reply.</p>
   </div>
   <div class="desk">
-    <section class="card file">
-      <div class="file-main">
-        <div class="file-intro">
-          <span class="file-icon" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5H6A2 2 0 0 0 4 4.5v15A2 2 0 0 0 6 21.5h12a2 2 0 0 0 2-2V9Z"/><path d="M13 3v5a1 1 0 0 0 1 1h5M8 13h8M8 17h5"/></svg></span>
-          <div><h2>Your Sirr file</h2><p>Open your Markdown file or create one. With supported browsers, changes save back automatically.</p></div>
+    <div id="notice" class="card notice hidden" role="alert"></div>
+    <div id="workspace">
+      <details id="clientsCard" class="card fold clients">
+        <summary><h2>Your clients</h2><span id="clientCount" class="fold-note"></span></summary>
+        <div class="fold-body">
+          <p class="small"><label for="clientNames">Type each client name once, one per line.</label> Sirr remembers them, and learns their domains, computers and users from your text.</p>
+          <textarea id="clientNames" dir="auto" autocomplete="off" spellcheck="false" placeholder="Lunara Grove&#10;Kestrel Bay Studio"></textarea>
+          <div class="row"><button id="saveClients" class="primary">Save clients</button><span id="profileStatus" class="status" role="status"></span></div>
+          <details id="advanced"><summary>What Sirr knows</summary>
+            <p class="small">Everything Sirr learned and everything you chose to hide or keep. Remove anything that is wrong.</p>
+            <input id="knownFilter" type="search" placeholder="Find a value" aria-label="Find a value" dir="auto" autocomplete="off">
+            <div id="knownCount" class="status" role="status"></div>
+            <div id="known" class="known"></div>
+          </details>
         </div>
-        <div class="row file-actions">
-          <button id="openData" class="primary">Open my Sirr file</button>
-          <button id="createData">Create new Sirr file</button>
-          <button id="downloadData" class="hidden">Download updated Sirr file</button>
-          <input id="fallbackData" type="file" accept=".md,.txt,text/plain,text/markdown" class="hidden" aria-label="Choose a Sirr file">
+      </details>
+      <details class="card fold">
+        <summary><h2>Separate case</h2><span class="fold-note">optional · now in <b id="caseNow"></b></span></summary>
+        <div class="fold-body">
+          <p class="small">You can always work in Main. Make a separate case only when a client or an incident must be kept apart.</p>
+          <div class="row case-row">
+            <label>Case <select id="caseSelect"></select></label>
+            <input id="newCaseName" placeholder="New case name" aria-label="New case name" dir="auto" autocomplete="off">
+            <button id="newCase">New case</button>
+            <button id="forgetCase" class="danger">Forget case</button>
+          </div>
+          <div id="caseStatus" class="status" role="status"></div>
         </div>
-      </div>
-      <div class="file-foot">
-        <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></svg>
-        <div id="dataStatus" role="status" class="status">Open or create a Sirr file to begin.</div>
-      </div>
-    </section>
-
-    <!-- The engine owns the original hidden state, data, status text and actions. -->
-    <div id="workspace" class="hidden">
-      <section class="card" aria-label="Case settings">
-        <div class="row case-row">
-          <label>Case <select id="caseSelect"></select></label>
-          <input id="newCaseName" placeholder="New case name" aria-label="New case name" dir="auto" autocomplete="off">
-          <button id="newCase">New case</button>
-          <button id="forgetCase" class="danger">Forget case</button>
-          <label><input id="allIps" type="checkbox"> Mask all IPs</label>
-        </div>
-        <div id="caseStatus" class="status" role="status"></div>
-      </section>
-      <section class="card clients">
-        <h2><label for="clientNames">Your clients (one name per line)</label></h2>
-        <p class="small">Type the names once. Sirr recognizes common name forms and learns domains, computers, and users from your text.</p>
-        <textarea id="clientNames" dir="auto" autocomplete="off" spellcheck="false" placeholder="Lunara Grove&#10;Kestrel Bay Studio"></textarea>
-        <div class="row"><button id="saveClients" class="primary">Save clients</button><span id="profileStatus" class="status" role="status"></span></div>
-        <details><summary>Advanced</summary><p class="small">Imported profile details and values Sirr learned are kept here automatically.</p><pre id="advancedProfiles" class="advanced" dir="auto"></pre></details>
-      </section>
+      </details>
       <div class="grid">
         <section class="card masking">
           <div class="heading">
             <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
-            <h2>Mask before sharing</h2>
+            <h2>Mask before sharing</h2><span class="fold-note">Case: <b id="maskCase"></b></span>
           </div>
           <div class="pair">
             <div>
@@ -441,18 +439,24 @@
               <div class="output"><textarea id="maskOutput" readonly dir="auto" spellcheck="false" placeholder="Masked text will appear here"></textarea></div>
             </div>
           </div>
+          <div id="noClients" class="remind hidden" role="alert">
+            <p><b>No clients added yet.</b> Sirr hides internal addresses and users, but it cannot recognize a client's name until you add it.</p>
+            <div class="row"><button id="addClientNow" class="primary">Add a client</button><button id="maskAnyway">Mask without a client</button></div>
+          </div>
           <div class="row"><button id="maskButton" class="primary">Mask</button><button id="copyMasked">Copy masked</button></div>
           <div id="maskStatus" class="summary" role="status"></div>
           <h3>Replacement preview</h3>
           <div id="preview" class="preview" dir="auto" tabindex="0" role="region" aria-label="Replacement preview"></div>
+          <h3>Did Sirr miss something?</h3>
+          <div class="check-item missed"><span id="selectedText" dir="auto" role="status"></span><button id="hideSelected" disabled>Hide this</button><button id="selectedClient" disabled>It's a client</button></div>
           <h3>Check these</h3>
-          <p class="small">Review anything that still looks private. Hide it for a client, or Keep it if it is safe.</p>
+          <p class="small">Anything here may still be private. Public IPs are listed because Sirr cannot tell an attacker from your client: Hide the client's, Keep the attacker's.</p>
           <div id="checkThese"></div>
         </section>
         <section class="card restore">
           <div class="heading">
             <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0M12 14v3"/></svg>
-            <h2>Restore an AI answer</h2>
+            <h2>Restore an AI answer</h2><span class="fold-note">Case: <b id="restoreCase"></b></span>
           </div>
           <div class="pair">
             <div>
@@ -477,14 +481,33 @@
           </div>
           <div id="fileStatus" class="status" role="status"></div>
         </section>
+        <section class="card file">
+          <div class="file-main">
+            <div class="file-intro">
+              <span class="file-icon" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5H6A2 2 0 0 0 4 4.5v15A2 2 0 0 0 6 21.5h12a2 2 0 0 0 2-2V9Z"/><path d="M13 3v5a1 1 0 0 0 1 1h5M8 13h8M8 17h5"/></svg></span>
+              <div><h2>Sirr's memory</h2><p>Sirr remembers your clients and masks in this browser. There is no file to keep.</p></div>
+            </div>
+            <div class="row file-actions">
+              <button id="backupData">Save a backup</button>
+              <button id="importData">Import a Sirr file</button>
+              <button id="forgetAll" class="danger">Forget everything</button>
+              <input id="importFile" type="file" accept=".md,.txt,text/plain,text/markdown" class="hidden" aria-label="Choose a Sirr file">
+            </div>
+          </div>
+          <div class="file-foot">
+            <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></svg>
+            <div id="dataStatus" role="status" class="status"></div>
+          </div>
+        </section>
       </div>
     </div>
     <details class="help">
       <summary><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3.8 5.5v5.3c0 5.1 3.5 8.9 8.2 11.1 4.7-2.2 8.2-6 8.2-11.1V5.5Z"/><path d="m8.5 11.8 2.3 2.3 4.9-5"/></svg><h2>How to use Sirr safely</h2></summary>
       <div class="guidance">
-        <p>The Sirr file is plain-text Markdown and opens in Notepad. It holds real client names and the full real↔fake list, so keep it on this laptop and never upload or share it.</p>
-        <p>Type each client name once. Sirr recognizes joined forms and common company suffixes, then learns domains, computer names, and users while it masks. Review the <b>Check these</b> list after every mask: choose Hide to teach Sirr, or Keep for a safe value. The file uses <code>## Clients</code> with <code>client: name</code>, plus learned values, cases, and your Keep list. Older <code>## Client:</code> files still open and are saved in the new format.</p>
-        <p>A colleague opens the same Sirr HTML page and creates their own file on their own laptop.</p>
+        <p>Paste your text, click <b>Mask</b>, and copy the result into the AI. Paste the AI's answer under <b>Restore an AI answer</b> to get the real values back, today or next month.</p>
+        <p>Always read the masked text before you share it. If Sirr missed something, select it and click <b>Hide this</b>. Sirr hides it from then on.</p>
+        <p>Your text, clients and masks stay in this browser on this computer. They are never sent anywhere. Use the same browser each time: another browser, another computer or cleared browser data starts empty.</p>
+        <p>A backup is a plain-text file that holds the real values. Keep it private, and use it only to move to a new laptop or browser. Import your old Sirr file once, then delete it.</p>
       </div>
     </details>
   </div>
@@ -1243,6 +1266,7 @@
     if(escaped)fields[fields.length-1]+="\\";
     return fields.map(x=>x.trim());
   }
+  const ROW_START=/^\s*(?:$|##|map:|mapj:|key:|all_ips:|<!--)/;
   function mapField(value){return String(value).replaceAll("|","\\|");}
   function dataError(line){throw new Error(`Invalid Sirr file at line ${line}`);}
   function clientId(name,profiles){let base=name.normalize("NFKD").replace(/[^A-Za-z0-9]/g,"").toLowerCase().slice(0,64)||`client${profiles.length+1}`,id=base,n=2;while(profiles.some(p=>p.id===id))id=`${base.slice(0,60)}${n++}`;return id;}
@@ -1280,8 +1304,20 @@
           const value=line.slice(4).trim();try{if(unb64(value).length<16)dataError(number);}catch{dataError(number);}section.vault.key=value;section.hasKey=true;continue;
         }
         if(line.startsWith("all_ips:")){const value=line.slice(8).trim();if(value!=="yes"&&value!=="no")dataError(number);section.vault.settings.all_ips=value==="yes";continue;}
-        if(line.startsWith("map:")){
-          const fields=splitMapFields(line.slice(4));if(fields.length!==3||fields.some(x=>!x))dataError(number);
+        if(line.startsWith("map:")||line.startsWith("mapj:")){
+          let fields;
+          if(line.startsWith("mapj:")){try{fields=JSON.parse(line.slice(5));}catch{dataError(number);}if(!Array.isArray(fields)||fields.some(x=>typeof x!=="string"))dataError(number);}
+          else{
+            fields=splitMapFields(line.slice(4));
+            // Files saved before 2026-12 broke a value holding a line break over several lines.
+            if(fields.length<3){
+              let joined=raw.trimStart().slice(4);
+              while(i+1<lines.length&&!ROW_START.test(lines[i+1])){joined+="\n"+lines[++i];if(fields[0]!=="reverse"&&fields.length<3)fields=splitMapFields(joined);}
+              // A broken "reverse" row only repeats what its own "map" row already says.
+              if(fields[0]==="reverse")continue;
+            }
+          }
+          if(fields.length!==3||fields.some(x=>!x))dataError(number);
           const [type,real,fake]=fields;section.vault.reverse[fake]=real;
           if(type!=="reverse"){const slash=type.lastIndexOf("/");const client=slash<0?"_":type.slice(0,slash),kind=slash<0?type:type.slice(slash+1);if(!kind)dataError(number);section.vault.forward[`${client}|${kind}|${real}`]=fake;}
           continue;
@@ -1295,6 +1331,11 @@
     if(!vaults[last_case])last_case=Object.keys(vaults).sort()[0];
     return {version:2,profiles:profiles.map(p=>({id:p.id,name:p.name,text:p.text})),vaults,last_case,keep,unknown:[...unknown,...preserved]};
   }
+  function mapRow(type,real,fake){
+    const row=`map: ${[type,real,fake].map(mapField).join(" | ")}`,back=splitMapFields(row.slice(4));
+    const exact=!/[\r\n]/.test(row)&&back.length===3&&back[0]===type&&back[1]===real&&back[2]===fake;
+    return exact?row:`mapj: ${JSON.stringify([type,real,fake])}`;
+  }
   function serializeDataFile(state){
     const lines=["# Sirr data",`last_case: ${state.last_case||Object.keys(state.vaults).sort()[0]||"default"}`,"","## Clients"];
     for(const p of state.profiles.filter(x=>x.id!=="unassigned")){const rows=String(p.text).replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim()),name=p.name||rows.find(x=>x.trim().startsWith("name:"))?.split(":").slice(1).join(":").trim()||p.id;lines.push(`client: ${name}`,...rows.filter(x=>!x.trim().startsWith("name:")));}
@@ -1306,34 +1347,526 @@
       for(const [key,fake] of Object.entries(v.forward)){
         const first=key.indexOf("|"),second=key.indexOf("|",first+1);if(first<0||second<0)continue;
         const client=key.slice(0,first),kind=key.slice(first+1,second),real=key.slice(second+1),type=`${client}/${kind}`;
-        lines.push(`map: ${mapField(type)} | ${mapField(real)} | ${mapField(fake)}`);represented.add(`${fake}\u0000${real}`);
+        lines.push(mapRow(type,real,fake));represented.add(`${fake}\u0000${real}`);
       }
-      for(const [fake,real] of Object.entries(v.reverse))if(!represented.has(`${fake}\u0000${real}`))lines.push(`map: reverse | ${mapField(real)} | ${mapField(fake)}`);
+      for(const [fake,real] of Object.entries(v.reverse))if(!represented.has(`${fake}\u0000${real}`))lines.push(mapRow("reverse",real,fake));
     }
     if(state.unknown?.length)lines.push("",PRESERVED,...state.unknown);
     return lines.join("\n").replace(/\n*$/,"\n");
   }
 
-  window.SirrEngine={parseProfiles,newVault,mask,unmask,parseAddress,parseNetwork,formatAddress,findSpans,commonPrefix,b64,unb64,parseDataFile,serializeDataFile,nameVariants,learnFromText,checkThese};
+  // Add an imported Sirr file to what this browser already remembers. Nothing already
+  // remembered changes: a case that would give one mask two meanings is added under a new name.
+  function mergeData(state,file){
+    const ids={},renamed=[],rows=p=>String(p.text).split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith("name:"));
+    for(const p of file.profiles){
+      const same=state.profiles.find(x=>p.id==="unassigned"||x.id==="unassigned"?x.id===p.id:x.name.toLowerCase()===p.name.toLowerCase());
+      if(same){ids[p.id]=same.id;const have=new Set(rows(same)),add=rows(p).filter(x=>!have.has(x));if(add.length)same.text=[same.text,...add].join("\n");}
+      else{const id=p.id==="unassigned"?p.id:clientId(p.name,state.profiles);ids[p.id]=id;state.profiles.push({...p,id});}
+    }
+    const used=v=>Object.keys(v.reverse).length>0;
+    for(const [name,source] of Object.entries(file.vaults)){
+      const v=structuredClone(source);v.forward={};
+      for(const [k,fake] of Object.entries(source.forward)){const at=k.indexOf("|"),c=k.slice(0,at);v.forward[(ids[c]||c)+k.slice(at)]=fake;}
+      // The same case imported twice (same key) goes back into itself, whatever its name is now.
+      const known=Object.keys(state.vaults).find(x=>state.vaults[x].key===v.key),mine=state.vaults[known??name];
+      if(!mine||!used(mine)){if(used(v)||!mine)state.vaults[known??name]=v;continue;}
+      if(!used(v))continue;
+      if(mine.key===v.key&&Object.entries(v.reverse).every(([fake,real])=>mine.reverse[fake]==null||mine.reverse[fake]===real)){
+        mine.forward={...v.forward,...mine.forward};mine.reverse={...v.reverse,...mine.reverse};continue;
+      }
+      let other,n=1;do other=`${name.slice(0,50)}-imported${n>1?n:""}`;while(state.vaults[other]&&++n);
+      state.vaults[other]=v;renamed.push([name,other]);
+    }
+    state.keep=state.keep||[];
+    for(const k of file.keep||[])if(!state.keep.some(x=>x.type===k.type&&x.value.toLowerCase()===k.value.toLowerCase()))state.keep.push(k);
+    for(const x of file.unknown||[])if(!state.unknown.includes(x))state.unknown.push(x);
+    return {renamed};
+  }
+  window.SirrEngine={parseProfiles,newVault,mask,unmask,parseAddress,parseNetwork,formatAddress,findSpans,commonPrefix,b64,unb64,parseDataFile,serializeDataFile,mergeData,nameVariants,learnFromText,checkThese};
 })();
-</script><script>
-(()=>{"use strict";if(top!==self){document.documentElement.textContent="";throw Error("Framing blocked")}const $=x=>document.getElementById(x),EX="name: Example Harbor\ndomain: example.test\nnetbios: EXAMPLE\nhost_prefix: EX-";let state=null,handle=null,chain=Promise.resolve();
-const status=(id,s,b=false)=>{$(id).textContent=s;$(id).className=b?"status error":"status"};
-function readBytes(f){return new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(new Uint8Array(r.result));r.onerror=()=>no(Error("Could not read the selected file."));r.readAsArrayBuffer(f)})}function decode(b){const bom=b[0]===239&&b[1]===187&&b[2]===191;return [new TextDecoder("utf-8",{fatal:true}).decode(bom?b.slice(3):b),bom]}function encode(s,bom){const b=new TextEncoder().encode(s);if(!bom)return b;const o=new Uint8Array(b.length+3);o.set([239,187,191]);o.set(b,3);return o}function download(n,d,t="application/octet-stream"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([d],{type:t}));a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-async function save(){const text=SirrEngine.serializeDataFile(state);chain=chain.then(async()=>{if(handle){const w=await handle.createWritable();await w.write(text);await w.close();status("dataStatus",`Saved ${handle.name}.`)}else{$("downloadData").classList.remove("hidden");status("dataStatus","Changes are ready. Download the updated Sirr file to keep them.")}}).catch(e=>status("dataStatus",e.message,true));return chain}
-async function load(text,name,h=null){try{state=SirrEngine.parseDataFile(text);handle=h;$("workspace").classList.remove("hidden");$("downloadData").classList.toggle("hidden",!!h);render();status("dataStatus",h?`Opened ${name}. Changes save automatically.`:`Opened ${name}. Download after changes.`)}catch(e){status("dataStatus",e.message,true)}}
-async function open(){if(typeof showOpenFilePicker!=="function")return $("fallbackData").click();try{const [h]=await showOpenFilePicker({multiple:false});if(await h.requestPermission({mode:"readwrite"})!=="granted")throw Error("Read and write permission is required.");const f=await h.getFile(),[t]=decode(await readBytes(f));await load(t,f.name,h)}catch(e){if(e.name!=="AbortError")status("dataStatus",e.message,true)}}async function create(){if(typeof showSaveFilePicker!=="function"){await load("# Sirr data\n","my-sirr.md");return save()}try{const h=await showSaveFilePicker({suggestedName:"my-sirr.md"});if(await h.requestPermission({mode:"readwrite"})!=="granted")throw Error("Read and write permission is required.");await load("# Sirr data\n",h.name,h);await save()}catch(e){if(e.name!=="AbortError")status("dataStatus",e.message,true)}}
-const current=()=>$("caseSelect").value,vault=()=>state?.vaults[current()],profiles=()=>SirrEngine.parseProfiles(state.profiles);
-function cases(sel=state.last_case){const ns=Object.keys(state.vaults).sort();$("caseSelect").replaceChildren(...ns.map(n=>new Option(n,n)));if(sel&&state.vaults[sel])$("caseSelect").value=sel;state.last_case=$("caseSelect").value;const v=vault(),d=!v;$("allIps").checked=!!v?.settings?.all_ips;for(const x of ["forgetCase","maskButton","unmaskButton","maskFiles","unmaskFiles","allIps"])$(x).disabled=d;$("caseStatus").textContent=d?"Create a case to begin.":"Mappings save after every mask."}
-function profs(){$("clientNames").value=state.profiles.filter(p=>p.id!=="unassigned").map(p=>p.name||String(p.text).match(/^name:\s*(.+)$/m)?.[1]||p.id).join("\n");$("advancedProfiles").textContent=state.profiles.map(p=>{const rows=String(p.text).split(/\r?\n/).filter(x=>x.trim()&&!x.trim().startsWith("name:"));return rows.length?`[${p.name||p.id}]\n${rows.join("\n")}`:""}).filter(Boolean).join("\n\n")||"Nothing advanced yet."}
-function render(){cases();profs()}
-function saveClientNames(){const names=$("clientNames").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),seen=new Set(),used=new Set();if(!names.length)throw Error("Add at least one client name.");const existing=new Map(state.profiles.filter(p=>p.id!=="unassigned").map(p=>[(p.name||String(p.text).match(/^name:\s*(.+)$/m)?.[1]||"").toLowerCase(),p])),next=[];for(let i=0;i<names.length;i++){const name=names[i],fold=name.toLowerCase();if(seen.has(fold))throw Error("Client names must be unique.");seen.add(fold);const old=existing.get(fold);if(old){next.push(old);used.add(old.id);continue}let base=name.normalize("NFKD").replace(/[^A-Za-z0-9]/g,"").toLowerCase().slice(0,60)||`client${i+1}`,id=base,n=2;while(used.has(id)||state.profiles.some(p=>p.id===id))id=`${base}${n++}`;used.add(id);next.push({id,name,text:`name: ${name}`})}const ua=state.profiles.find(p=>p.id==="unassigned");state.profiles=ua?[...next,ua]:next;SirrEngine.parseProfiles(state.profiles);profs()}
-function mergeLearned(ps){for(const p of ps){let target=state.profiles.find(x=>x.id===p.id);if(!target&&p.id==="unassigned"){target={id:"unassigned",name:"Unassigned",text:"name: Unassigned"};state.profiles.push(target)}if(!target)continue;const rows=String(target.text).split(/\r?\n/).filter(x=>!x.trim().startsWith("learned:"));for(const type of ["domain","netbios","host","user","prefix"])for(const value of p.learned[type]||[])rows.push(`learned: ${type} | ${value.replaceAll("|","\\|")}`);target.text=rows.join("\n")}}
-function showChecks(items){const root=$("checkThese");root.replaceChildren();for(const item of items){const row=document.createElement("div"),code=document.createElement("code"),pick=document.createElement("select"),hide=document.createElement("button"),keep=document.createElement("button");row.className="check-item";code.textContent=item.value;for(const p of state.profiles.filter(x=>x.id!=="unassigned"))pick.add(new Option(p.name||p.id,p.id));pick.add(new Option("Unassigned","unassigned"));hide.textContent="Hide";keep.textContent="Keep";hide.onclick=async()=>{let p=state.profiles.find(x=>x.id===pick.value);if(!p){p={id:"unassigned",name:"Unassigned",text:"name: Unassigned"};state.profiles.push(p)}p.text+=item.type==="ip"?`\npublic_range: ${item.value.includes("/")?item.value:item.value+"/"+(item.value.includes(":")?128:32)}`:item.type==="person"?`\nword: ${item.value}`:`\nlearned: ${item.type} | ${item.value.replaceAll("|","\\|")}`;await smartMask()};keep.onclick=async()=>{state.keep=state.keep||[];if(!state.keep.some(x=>x.type===item.type&&x.value.toLowerCase()===item.value.toLowerCase()))state.keep.push(item);await save();await smartMask()};row.append(code,pick,hide,keep);root.append(row)}if(!items.length)root.textContent="Nothing else looks sensitive."}
-async function smartMask(){window.pauseFx?.();try{const ps=profiles(),r=await SirrEngine.mask($("maskInput").value,ps,vault(),$("allIps").checked);mergeLearned(ps);$("maskOutput").value=r.text;preview(r.text,r.report.ranges);showChecks(SirrEngine.checkThese(r.text,state.keep||[],Object.keys(vault().reverse||{})));$("maskStatus").textContent=r.report.counts.map(x=>x.join(": ")).join(" / ")||"No replacements";profs();await save()}catch(e){status("maskStatus",e.message,true)}finally{window.resumeFx?.()}}
-async function smartFiles(mode){const fs=[...$("textFiles").files];if(!fs.length)return status("fileStatus","Choose a file.",true);window.pauseFx?.();try{for(let i=0;i<fs.length;i++){const [t,bom]=decode(await readBytes(fs[i])),ps=profiles(),result=mode==="mask"?await SirrEngine.mask(t,ps,vault(),$("allIps").checked):SirrEngine.unmask(t,vault()),out=result.text;if(mode==="mask")mergeLearned(ps);download(`sirr-${mode}-${i+1}.txt`,encode(out,bom),"text/plain;charset=utf-8")}if(mode==="mask"){profs();await save()}status("fileStatus",`Downloaded ${fs.length} file(s).`)}catch(e){status("fileStatus",e.message,true)}finally{window.resumeFx?.()}}
-function preview(t,rs){const root=$("preview");root.replaceChildren();let p=0;for(const r of rs){root.append(document.createTextNode(t.slice(p,r.start)));const m=document.createElement("mark");m.textContent=t.slice(r.start,r.end);root.append(m);p=r.end}root.append(document.createTextNode(t.slice(p)))}async function mask(){try{const r=await SirrEngine.mask($("maskInput").value,profiles(),vault(),$("allIps").checked);$("maskOutput").value=r.text;preview(r.text,r.report.ranges);$("maskStatus").textContent=r.report.counts.map(x=>x.join(": ")).join(" · ")||"No replacements";await save()}catch(e){status("maskStatus",e.message,true)}}function unmask(){const r=SirrEngine.unmask($("unmaskInput").value,vault());$("unmaskOutput").value=r.text;$("unmaskStatus").textContent=`Restored ${r.count} values.`}async function files(mode){const fs=[...$("textFiles").files];if(!fs.length)return status("fileStatus","Choose a file.",true);try{for(let i=0;i<fs.length;i++){const [t,bom]=decode(await readBytes(fs[i]));const out=mode==="mask"?(await SirrEngine.mask(t,profiles(),vault(),$("allIps").checked)).text:SirrEngine.unmask(t,vault()).text;download(`sirr-${mode}-${i+1}.txt`,encode(out,bom),"text/plain;charset=utf-8")}if(mode==="mask")await save();status("fileStatus",`Downloaded ${fs.length} file(s).`)}catch(e){status("fileStatus",e.message,true)}}
-$("openData").onclick=open;$("createData").onclick=create;$("fallbackData").onchange=async()=>{const f=$("fallbackData").files[0];if(f){const [t]=decode(await readBytes(f));await load(t,f.name)}$("fallbackData").value=""};$("downloadData").onclick=()=>download("my-sirr.md",SirrEngine.serializeDataFile(state),"text/markdown");$("newCase").onclick=async()=>{const n=$("newCaseName").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(n)||state.vaults[n])return status("caseStatus","Choose a new valid case name.",true);state.vaults[n]=SirrEngine.newVault();state.last_case=n;cases(n);await save()};$("caseSelect").onchange=async()=>{state.last_case=current();cases(current());await save()};$("allIps").onchange=async()=>{vault().settings.all_ips=$("allIps").checked;await save()};$("forgetCase").onclick=async()=>{if(confirm("Forget this case?")){delete state.vaults[current()];if(!Object.keys(state.vaults).length)state.vaults.default=SirrEngine.newVault();state.last_case=Object.keys(state.vaults).sort()[0];cases();await save()}};$("saveClients").onclick=async()=>{try{saveClientNames();await save();status("profileStatus","Client names saved.")}catch(e){status("profileStatus",e.message,true)}};$("maskButton").onclick=smartMask;$("unmaskButton").onclick=unmask;$("copyMasked").onclick=()=>navigator.clipboard.writeText($("maskOutput").value);$("copyUnmasked").onclick=()=>navigator.clipboard.writeText($("unmaskOutput").value);$("maskFiles").onclick=()=>smartFiles("mask");$("unmaskFiles").onclick=()=>smartFiles("unmask")})();
+</script><script>/* Sirr page: the screen and the browser's memory. Masking itself is in engine.js.
+   Everything Sirr knows lives in this browser (IndexedDB). Nothing is sent anywhere. */
+(() => {
+  "use strict";
+  if (top !== self) { document.documentElement.textContent = ""; throw Error("Framing blocked"); }
+  const $ = id => document.getElementById(id);
+  const MAIN = "default", MAX_ROWS = 300;
+  const CASE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+  const caseLabel = name => name === MAIN ? "Main" : name;
+  const note = (id, text, bad = false) => { $(id).textContent = text; $(id).classList.toggle("error", bad); };
+
+  /* ---------- Memory ---------- */
+  let state = null;        // last known copy of the memory, for the screen
+  let caseName = null;     // the case picked in THIS tab; another tab can use another one
+  let remembers = true;    // false when the browser refuses to store anything
+  let database = null;
+  const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("sirr") : null;
+  const fresh = () => SirrEngine.parseDataFile("# Sirr data\n");
+
+  function openDatabase() {
+    return new Promise((ok, no) => {
+      const request = indexedDB.open("sirr", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("memory");
+      request.onsuccess = () => { request.result.onversionchange = () => request.result.close(); ok(request.result); };
+      request.onerror = () => no(request.error);
+    });
+  }
+  function store(mode, action) {
+    return new Promise((ok, no) => {
+      const tx = database.transaction("memory", mode, { durability: "strict" });
+      const request = action(tx.objectStore("memory"));
+      tx.oncomplete = () => ok(request.result);
+      tx.onerror = tx.onabort = () => no(tx.error || Error("The browser could not save."));
+    });
+  }
+  async function read() {
+    if (!remembers) return structuredClone(state);
+    const found = await store("readonly", s => s.get("state"));
+    if (found && (!found.vaults || !Array.isArray(found.profiles))) throw Error("Sirr's memory in this browser cannot be read.");
+    return found || fresh();
+  }
+  async function write() {
+    if (remembers) await store("readwrite", s => s.put(state, "state"));
+    channel?.postMessage("changed");
+  }
+
+  // One change at a time, across all open Sirr tabs, always on top of the newest memory.
+  // If anything fails, nothing is kept: the next read starts again from what is stored.
+  let queue = Promise.resolve();
+  function alone(job) {
+    const run = queue.then(() => navigator.locks ? navigator.locks.request("sirr", job) : job());
+    queue = run.catch(() => {});
+    return run;
+  }
+  function change(edit) {
+    return alone(async () => {
+      const before = state;
+      try {
+        state = await read();
+        const result = await edit();
+        await write();
+        return result;
+      } catch (e) { state = before; throw e; }
+    });
+  }
+  async function refresh() {
+    await alone(async () => { state = await read(); });
+    render();
+  }
+  const vault = () => {
+    const found = state.vaults[caseName];
+    if (!found) throw Error("This case was removed in another tab. Choose a case and try again.");
+    return found;
+  };
+
+  /* ---------- Clients ---------- */
+  let shownClients = [], clientsEdited = false;
+  const clients = () => state.profiles.filter(p => p.id !== "unassigned");
+  const typedClients = () => $("clientNames").value.split(/\r?\n/).map(x => x.replace(/[\x00-\x1f\x7f]+/g, " ").trim()).filter(Boolean);
+  const fold = x => x.toLowerCase();
+
+  function addClient(name) {
+    if (clients().some(p => fold(p.name) === fold(name))) return;
+    if (name.length < 2) throw Error(`The client name "${name}" is too short.`);
+    const base = name.normalize("NFKD").replace(/[^A-Za-z0-9]/g, "").toLowerCase().slice(0, 60) || "client";
+    let id = base, n = 2;
+    while (id === "unassigned" || state.profiles.some(p => p.id === id)) id = `${base}${n++}`;
+    const at = state.profiles.findIndex(p => p.id === "unassigned");
+    state.profiles.splice(at < 0 ? state.profiles.length : at, 0, { id, name, text: `name: ${name}` });
+  }
+  // Apply only what was typed here, so a client added in another tab is never lost.
+  function applyTypedClients() {
+    if (!clientsEdited) return;
+    const typed = typedClients(), now = new Set(typed.map(fold)), was = new Set(shownClients.map(fold));
+    state.profiles = state.profiles.filter(p => p.id === "unassigned" || now.has(fold(p.name)) || !was.has(fold(p.name)));
+    for (const name of typed) addClient(name);
+  }
+  function unassigned() {
+    let p = state.profiles.find(x => x.id === "unassigned");
+    if (!p) state.profiles.push(p = { id: "unassigned", name: "Unassigned", text: "name: Unassigned" });
+    return p;
+  }
+  const profiles = () => SirrEngine.parseProfiles(state.profiles.length ? state.profiles : [{ id: "unassigned", text: "name: Unassigned" }]);
+  function mergeLearned(parsed) {
+    for (const p of parsed) {
+      const any = Object.values(p.learned).some(x => x.length);
+      const target = state.profiles.find(x => x.id === p.id) || (p.id === "unassigned" && any ? unassigned() : null);
+      if (!target) continue;
+      const rows = String(target.text).split(/\r?\n/).filter(x => !x.trim().startsWith("learned:"));
+      for (const type of ["domain", "netbios", "host", "user", "prefix"])
+        for (const value of p.learned[type] || []) rows.push(`learned: ${type} | ${value.replaceAll("|", "\\|")}`);
+      target.text = rows.join("\n");
+    }
+  }
+  function privateRow(type, value) {
+    if (type === "ip") return `public_range: ${value.includes("/") ? value : `${value}/${value.includes(":") ? 128 : 32}`}`;
+    if (type === "person" || type === "word") return `word: ${value}`;
+    return `learned: ${type} | ${value.replaceAll("|", "\\|")}`;
+  }
+  function addPrivate(profile, type, value) {
+    const row = privateRow(type, value);
+    if (!profile.text.split("\n").includes(row)) profile.text += `\n${row}`;
+  }
+
+  /* ---------- Screen ---------- */
+  function render() {
+    if (caseName && !state.vaults[caseName]) note("maskStatus", `The case "${caseLabel(caseName)}" was removed in another tab. Check the case before you go on.`, true);
+    if (!state.vaults[caseName]) caseName = state.vaults[state.last_case] ? state.last_case : Object.keys(state.vaults).sort()[0];
+    const names = Object.keys(state.vaults).sort((a, b) => (b === MAIN) - (a === MAIN) || a.localeCompare(b));
+    $("caseSelect").replaceChildren(...names.map(n => new Option(caseLabel(n), n)));
+    $("caseSelect").value = caseName;
+    $("caseNow").textContent = $("maskCase").textContent = $("restoreCase").textContent = caseLabel(caseName);
+    if (!clientsEdited) {
+      shownClients = clients().map(p => p.name);
+      $("clientNames").value = shownClients.join("\n");
+    }
+    const count = clients().length;
+    $("clientCount").textContent = count ? `${count} saved` : "none yet";
+    if (count) $("noClients").classList.add("hidden");
+    if ($("advanced").open) showKnown();
+  }
+  // Everything Sirr learned or was told, each with a way to take it back.
+  function showKnown() {
+    const rows = [], find = fold($("knownFilter").value.trim());
+    for (const p of state.profiles)
+      for (const row of String(p.text).split("\n").map(x => x.trim()))
+        if (row && !row.startsWith("name:")) rows.push({ label: `${p.name}: ${row.replace(/^learned:\s*(\w+)\s*\|\s*/, "$1: ").replace(/^word:/, "hidden:")}`, id: p.id, row });
+    for (const k of state.keep || []) rows.push({ label: `Never hide: ${k.value}`, keep: k });
+    const match = rows.filter(x => fold(x.label).includes(find));
+    $("known").replaceChildren(...match.slice(0, MAX_ROWS).map(item => {
+      const line = document.createElement("div"), text = document.createElement("code"), remove = document.createElement("button");
+      line.className = "check-item"; text.textContent = item.label; remove.textContent = "Remove";
+      remove.onclick = () => guarded("profileStatus", async () => {
+        await change(() => forgetRow(item));
+        render(); note("profileStatus", "Removed. It applies the next time you mask.");
+      });
+      line.append(text, remove);
+      return line;
+    }));
+    $("knownCount").textContent = !match.length ? "Nothing here yet." : match.length > MAX_ROWS ? `Showing ${MAX_ROWS} of ${match.length}. Type above to find one.` : `${match.length} shown.`;
+  }
+  function forgetRow(item) {
+    if (item.keep) {
+      state.keep = state.keep.filter(k => !(k.type === item.keep.type && k.value === item.keep.value));
+      return;
+    }
+    const p = state.profiles.find(x => x.id === item.id);
+    if (p) p.text = p.text.split("\n").filter(x => x.trim() !== item.row).join("\n");
+    // The engine learns users and computers back from the case itself, so forget them there too.
+    // "reverse" stays, so answers masked earlier can still be restored.
+    const learned = item.row.match(/^learned:\s*(user|host|netbios)\s*\|\s*(.+)$/);
+    if (learned) for (const v of Object.values(state.vaults))
+      for (const key of Object.keys(v.forward)) {
+        const [, kind, ...rest] = key.split("|");
+        if (kind === learned[1] && fold(rest.join("|")) === fold(learned[2].replaceAll("\\|", "|"))) delete v.forward[key];
+      }
+  }
+  function showPreview(text, ranges) {
+    const parts = [];
+    let at = 0;
+    for (const r of ranges) {
+      parts.push(document.createTextNode(text.slice(at, r.start)));
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(r.start, r.end);
+      parts.push(mark);
+      at = r.end;
+    }
+    parts.push(document.createTextNode(text.slice(at)));
+    $("preview").replaceChildren(...parts);
+  }
+  function showChecks(items) {
+    $("checkThese").replaceChildren(...items.map(item => {
+      const row = document.createElement("div"), code = document.createElement("code"), pick = document.createElement("select");
+      const hide = document.createElement("button"), keep = document.createElement("button");
+      row.className = "check-item"; code.textContent = item.value;
+      for (const p of clients()) pick.add(new Option(p.name, p.id));
+      pick.add(new Option("No client", "unassigned"));
+      pick.setAttribute("aria-label", `Client for ${item.value}`);
+      hide.textContent = "Hide"; keep.textContent = "Keep";
+      hide.onclick = () => mask(() => addPrivate(state.profiles.find(x => x.id === pick.value) || unassigned(), item.type, item.value));
+      keep.onclick = () => mask(() => {
+        state.keep = state.keep || [];
+        if (!state.keep.some(x => x.type === item.type && fold(x.value) === fold(item.value))) state.keep.push(item);
+      });
+      row.append(code, pick, hide, keep);
+      return row;
+    }));
+    if (!items.length) $("checkThese").textContent = "Nothing else looks sensitive.";
+  }
+  async function guarded(statusId, job) {
+    try { return await job(); } catch (e) { note(statusId, e.message, true); }
+  }
+
+  /* ---------- Mask and unmask ---------- */
+  let maskWithoutClients = false, waiting = null;
+  // True when there is a client, or the analyst already chose to go on without one.
+  function clientsReady(next) {
+    if (maskWithoutClients || typedClients().length) return true;
+    waiting = next;
+    $("noClients").classList.remove("hidden");
+    $("noClients").scrollIntoView({ block: "nearest" });
+    $("addClientNow").focus();
+    return false;
+  }
+  async function maskText(text, edit) {
+    const typed = $("clientNames").value;
+    const result = await change(async () => {
+      applyTypedClients();
+      edit?.();
+      const parsed = profiles(), r = await SirrEngine.mask(text, parsed, vault(), false); // public IPs: the analyst decides in "Check these"
+      mergeLearned(parsed);
+      state.last_case = caseName;
+      return { ...r, checks: SirrEngine.checkThese(r.text, state.keep || [], Object.keys(vault().reverse)) };
+    });
+    if ($("clientNames").value === typed) clientsEdited = false;
+    return result;
+  }
+  async function mask(edit) {
+    const text = $("maskInput").value;
+    if (!text.trim()) return note("maskStatus", "Paste some text first.", true);
+    if (!clientsReady(() => mask(edit))) return;
+    window.pauseFx?.();
+    try {
+      const r = await maskText(text, edit);
+      $("maskOutput").value = r.text;
+      showPreview(r.text, r.report.ranges);
+      showChecks(r.checks);
+      note("maskStatus", r.report.counts.map(x => x.join(": ")).join(" / ") || "No replacements");
+      dropSelection();
+      render();
+      return r;
+    } catch (e) {
+      // Never leave an older result on screen that looks like the answer to this text.
+      $("maskOutput").value = ""; $("preview").replaceChildren(); $("checkThese").replaceChildren();
+      note("maskStatus", e.message, true);
+    } finally { window.resumeFx?.(); }
+  }
+  async function unmask() {
+    await guarded("unmaskStatus", async () => {
+      await refresh();
+      const r = SirrEngine.unmask($("unmaskInput").value, vault());
+      $("unmaskOutput").value = r.text;
+      note("unmaskStatus", r.count ? `Restored ${r.count} values.` : `No masked values from the case "${caseLabel(caseName)}" were found. If you used a separate case, choose it first.`, !r.count);
+    });
+  }
+  async function copy(from, statusId) {
+    await guarded(statusId, async () => {
+      if (!$(from).value) throw Error("Nothing to copy yet.");
+      await navigator.clipboard.writeText($(from).value);
+      note(statusId, "Copied.");
+    });
+  }
+
+  /* ---------- Hide something Sirr missed ---------- */
+  let selected = "";
+  function dropSelection() {
+    selected = "";
+    $("selectedText").textContent = "Select it in the masked text or the preview.";
+    $("hideSelected").disabled = $("selectedClient").disabled = true;
+  }
+  function takeSelection(from) {
+    let text = "", inMask = false;
+    if (from === "maskOutput") text = $(from).value.slice($(from).selectionStart, $(from).selectionEnd);
+    else {
+      const chosen = getSelection();
+      if (!chosen.rangeCount || !$("preview").contains(chosen.anchorNode) || !$("preview").contains(chosen.focusNode)) return;
+      text = chosen.toString();
+      inMask = [chosen.anchorNode, chosen.focusNode].some(n => n.parentElement?.closest("mark"));
+    }
+    text = text.trim().replace(/^["'(\[{<,;:]+|["')\]}>.,;:]+$/g, "");
+    if (!text) return dropSelection();
+    const problem = /[\r\n\t]/.test(text) || text.length > 200 ? "Select one value on one line."
+      : text.length < 2 ? "Select at least two characters."
+      : inMask || SirrEngine.unmask(text, vault()).count ? "That part is already masked." : "";
+    selected = problem ? "" : text;
+    $("selectedText").textContent = problem || text;
+    $("hideSelected").disabled = $("selectedClient").disabled = !!problem;
+  }
+  async function hideSelected(asClient) {
+    const value = selected;
+    if (!value) return;
+    let type = "word";
+    try { SirrEngine.parseAddress(value); type = "ip"; } catch { /* not an IP address */ }
+    const r = await mask(() => asClient ? addClient(value) : addPrivate(unassigned(), type, value));
+    if (!r) return;
+    let left = 0, at = 0;
+    const count = part => { left += fold(part).split(fold(value)).length - 1; };
+    for (const range of r.report.ranges) { count(r.text.slice(at, range.start)); at = range.end; }
+    count(r.text.slice(at));
+    if (left) note("maskStatus", `"${value}" is still visible in ${left} place(s), inside a longer word or a link. Select the whole word and hide that.`, true);
+  }
+
+  /* ---------- Files ---------- */
+  function readBytes(file) {
+    return new Promise((ok, no) => {
+      const reader = new FileReader;
+      reader.onload = () => ok(new Uint8Array(reader.result));
+      reader.onerror = () => no(Error("Could not read the selected file."));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+  function decode(bytes) {
+    const bom = bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191;
+    return [new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bom ? bytes.slice(3) : bytes), bom];
+  }
+  function encode(text, bom) {
+    const bytes = new TextEncoder().encode(text);
+    if (!bom) return bytes;
+    const out = new Uint8Array(bytes.length + 3);
+    out.set([239, 187, 191]); out.set(bytes, 3);
+    return out;
+  }
+  function download(name, data, type) {
+    const link = document.createElement("a"), url = URL.createObjectURL(new Blob([data], { type }));
+    link.href = url; link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function textFiles(mode) {
+    const files = [...$("textFiles").files];
+    if (!files.length) return note("fileStatus", "Choose a file.", true);
+    if (mode === "mask" && !clientsReady(() => textFiles(mode))) return;
+    window.pauseFx?.();
+    try {
+      if (mode === "unmask") await refresh();
+      for (let i = 0; i < files.length; i++) {
+        const [text, bom] = decode(await readBytes(files[i]));
+        const out = mode === "mask" ? (await maskText(text)).text : SirrEngine.unmask(text, vault()).text;
+        download(`sirr-${mode}-${i + 1}.txt`, encode(out, bom), "text/plain;charset=utf-8");
+      }
+      render();
+      note("fileStatus", `Downloaded ${files.length} file(s).`);
+    } catch (e) { note("fileStatus", e.message, true); } finally { window.resumeFx?.(); }
+  }
+
+  /* ---------- Backup, import, forget ---------- */
+  async function backup() {
+    await guarded("dataStatus", async () => {
+      await refresh();
+      const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(x => String(x).padStart(2, "0")).join("-");
+      download(`sirr-backup-${day}.md`, SirrEngine.serializeDataFile(state), "text/markdown");
+      note("dataStatus", "Backup downloaded. It holds the real values, so keep it private.");
+    });
+  }
+  async function bringIn(file) {
+    await guarded("dataStatus", async () => {
+      const [text] = decode(await readBytes(file));
+      if (!/^\s*# Sirr data\s*$/m.test(text)) throw Error("This is not a Sirr file.");
+      const incoming = SirrEngine.parseDataFile(text);
+      const { renamed } = await change(() => {
+        const unused = !Object.values(state.vaults).some(v => Object.keys(v.reverse).length);
+        const result = SirrEngine.mergeData(state, incoming);
+        if (unused && state.vaults[incoming.last_case]) state.last_case = caseName = incoming.last_case;
+        return result;
+      });
+      render();
+      const allIps = Object.values(incoming.vaults).some(v => v.settings.all_ips) ? " Public IPs are no longer masked by themselves: choose Hide for them under Check these." : "";
+      note("dataStatus", `Imported ${file.name}.${renamed.map(([a, b]) => ` Its case "${caseLabel(a)}" was added as "${b}".`).join("")}${allIps} You can delete the old file now.`);
+    });
+  }
+  function clearScreen() {
+    for (const id of ["maskInput", "maskOutput", "unmaskInput", "unmaskOutput", "clientNames", "knownFilter", "textFiles"]) $(id).value = "";
+    for (const id of ["preview", "checkThese"]) $(id).replaceChildren();
+    for (const id of ["maskStatus", "unmaskStatus", "fileStatus", "caseStatus", "profileStatus"]) note(id, "");
+    clientsEdited = maskWithoutClients = false; waiting = null; caseName = null;
+    dropSelection();
+  }
+  async function forgetEverything() {
+    if (!confirm("Forget everything? All clients, cases and masks in this browser are deleted. Masked answers can no longer be restored unless you have a backup.")) return;
+    await guarded("dataStatus", async () => {
+      await change(() => { state = fresh(); });
+      channel?.postMessage("forgotten");
+      clearScreen(); render();
+      note("dataStatus", "Everything was deleted from this browser.");
+    });
+  }
+
+  /* ---------- Buttons ---------- */
+  $("maskButton").onclick = () => mask();
+  $("unmaskButton").onclick = unmask;
+  $("copyMasked").onclick = () => copy("maskOutput", "maskStatus");
+  $("copyUnmasked").onclick = () => copy("unmaskOutput", "unmaskStatus");
+  $("maskFiles").onclick = () => textFiles("mask");
+  $("unmaskFiles").onclick = () => textFiles("unmask");
+  $("clientNames").oninput = () => { clientsEdited = true; };
+  const saveClients = () => guarded("profileStatus", async () => {
+    const typed = $("clientNames").value;
+    await change(applyTypedClients);
+    if ($("clientNames").value === typed) clientsEdited = false;
+    render(); note("profileStatus", "Saved.");
+  });
+  $("saveClients").onclick = saveClients;
+  // New names save by themselves. Removing one waits for the button, or for the next mask.
+  $("clientNames").onchange = () => {
+    const now = new Set(typedClients().map(fold));
+    if (clientsEdited && shownClients.every(x => now.has(fold(x)))) saveClients();
+  };
+  $("addClientNow").onclick = () => { $("noClients").classList.add("hidden"); $("clientsCard").open = true; $("clientNames").focus(); };
+  $("maskAnyway").onclick = () => { maskWithoutClients = true; $("noClients").classList.add("hidden"); const next = waiting; waiting = null; next?.(); };
+  for (const id of ["hideSelected", "selectedClient"]) {
+    $(id).onmousedown = e => e.preventDefault(); // keep the text selected
+    $(id).onclick = () => hideSelected(id === "selectedClient");
+  }
+  for (const id of ["maskOutput", "preview"]) for (const type of ["mouseup", "keyup"]) $(id).addEventListener(type, () => setTimeout(() => takeSelection(id)));
+  $("advanced").ontoggle = () => { if ($("advanced").open) showKnown(); };
+  $("knownFilter").oninput = showKnown;
+  $("caseSelect").onchange = () => guarded("caseStatus", async () => {
+    caseName = $("caseSelect").value;
+    await change(() => { vault(); state.last_case = caseName; });
+    render(); note("caseStatus", "");
+  });
+  $("newCase").onclick = () => guarded("caseStatus", async () => {
+    const name = $("newCaseName").value.trim();
+    if (!CASE_NAME.test(name) || fold(name) === "main") throw Error("Use English letters, numbers, dots, dashes or underscores, with no spaces.");
+    await change(() => {
+      if (Object.keys(state.vaults).some(x => fold(x) === fold(name))) throw Error("That case already exists.");
+      state.vaults[name] = SirrEngine.newVault(); state.last_case = name;
+    });
+    caseName = name; $("newCaseName").value = "";
+    render(); note("caseStatus", `You are now in "${name}". Its masks are kept apart from your other cases.`);
+  });
+  $("forgetCase").onclick = () => guarded("caseStatus", async () => {
+    const name = caseName;
+    if (!confirm(`Forget the case "${caseLabel(name)}"? Answers masked in it can no longer be restored.`)) return;
+    await change(() => {
+      delete state.vaults[name];
+      if (!state.vaults[MAIN]) state.vaults[MAIN] = SirrEngine.newVault();
+      state.last_case = caseName = MAIN;
+    });
+    render(); note("caseStatus", `The case "${caseLabel(name)}" was forgotten.`);
+  });
+  $("backupData").onclick = backup;
+  $("importData").onclick = () => $("importFile").click();
+  $("importFile").onchange = async () => {
+    const file = $("importFile").files[0];
+    if (file) await bringIn(file);
+    $("importFile").value = "";
+  };
+  $("forgetAll").onclick = forgetEverything;
+  if (channel) channel.onmessage = e => {
+    if (e.data === "forgotten") clearScreen();
+    refresh().catch(error => note("dataStatus", error.message, true));
+  };
+
+  /* ---------- Start ---------- */
+  function warn(text) { note("notice", text, true); $("notice").classList.remove("hidden"); }
+  async function start() {
+    dropSelection();
+    if (!globalThis.crypto?.subtle) {
+      for (const id of ["maskButton", "maskFiles"]) $(id).disabled = true;
+      return warn("Sirr cannot mask here because this address is not secure. Open Sirr with its HTTPS address.");
+    }
+    try { database = await openDatabase(); } catch {
+      remembers = false; state = fresh();
+      warn("This browser does not let Sirr remember anything (a private window, or a browser setting). You can still work, but save a backup before you close this page.");
+    }
+    await refresh();
+    $("clientsCard").open = !clients().length;
+    note("dataStatus", remembers ? "Saved automatically in this browser, on this computer only." : "Not saved. Download a backup before you close this page.", !remembers);
+    if (remembers) navigator.storage?.persist?.().catch(() => {});
+  }
+  start().catch(e => warn(e.message)).finally(() => { document.body.dataset.sirr = "ready"; });
+})();
 </script>
 </body>
 </html>
