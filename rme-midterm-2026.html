@@ -29,6 +29,12 @@ button.primary{color:var(--on-accent)}button.primary:hover:not(:disabled){backgr
 .matchrow select{flex:1 1 230px;padding:9px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;max-width:100%}
 .matchrow select:focus{outline:2px solid var(--accent);outline-offset:1px}
 @media (max-width:560px){.matchrow{flex-direction:column;align-items:stretch;gap:7px}}
+.qnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px auto 0;max-width:860px;padding:0 20px}
+.qnav button{padding:9px 14px}
+.jumpwrap{display:flex;align-items:center;gap:7px;flex:1 1 210px;min-width:0}
+.jumpwrap select{flex:1 1 auto;min-width:0;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.qnav-note{max-width:860px;margin:7px auto 0;padding:0 20px}
+@media (max-width:560px){.qnav{gap:8px}.qnav button{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -95,6 +101,8 @@ function storageStatus(){document.getElementById('storage-status').textContent=c
 function validSaved(s){return s&&Array.isArray(s.queue)&&s.queue.length>0&&s.queue.every(x=>byId.has(x.id)&&(byId.get(x.id).type!=='mcq'||(Array.isArray(x.options)&&x.options.length===4&&new Set(x.options).size===4&&x.options.every(n=>[0,1,2,3].includes(n)))))&&Number.isInteger(s.index)&&s.index>=0&&s.index<=s.queue.length&&Array.isArray(s.answers)&&s.answers.every(a=>byId.has(a.id)&&typeof a.correct==='boolean')&&['question','compare','feedback','done'].includes(s.stage)}
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw?.version===1){if(validSaved(raw.session))session=raw.session;history=Array.isArray(raw.history)?raw.history.slice(-8):[]}}catch(e){canStore=false}
 function current(){return byId.get(session.queue[session.index].id)}
+function answerFor(q){return session.answers.find(a=>a.id===q.id)}
+function answeredCount(){return session.answers.length}
 function ref(q){return `Chapter ${q.chapter} · PDF page${q.pages.length>1?'s':''} ${q.pages.join(', ')}`}
 function label(s=session){return s.retry?`Retry · ${s.baseLabel}`:s.baseLabel}
 function stats(answers){const correct=answers.filter(a=>a.correct).length;return {correct,incorrect:answers.length-correct,total:answers.length,percent:answers.length?Math.round(correct/answers.length*100):0}}
@@ -128,7 +136,7 @@ function start(mode,ids=null){
   if(!ids&&session&&session.stage!=='done'&&!confirm('Start a new attempt? This replaces the current unfinished attempt.'))return;
   const qs=ids||BANK.filter(q=>{const m=String(mode);if(m==='all')return true;if(m==='34')return q.chapter===3||q.chapter===4;return q.chapter===Number(m);}).map(q=>q.id);
   const baseLabel=mode==='all'?'All chapters':mode==='34'?'Chapters 3 & 4':`Chapter ${mode}`;
-  session={mode,baseLabel,retry:!!ids,queue:prepareQueue(qs),index:0,answers:[],stage:'question',choice:null,draft:[],checks:[],started:new Date().toISOString(),savedResult:false};
+  session={mode,baseLabel,retry:!!ids,queue:prepareQueue(qs),index:0,answers:[],stage:'question',choice:null,draft:[],checks:[],picks:{},drafts:{},started:new Date().toISOString(),savedResult:false};
   home=false;save();render(true);
 }
 function renderQuestion(){
@@ -155,9 +163,23 @@ function renderQuestion(){
   <section class="card"><div class="question-meta"><span class="pill">Question ${session.index+1} / ${session.queue.length}</span><span class="pill">Chapter ${q.chapter}</span><span class="pill">${type}</span></div>
   <form id="answer-form"><fieldset><legend>${esc(q.prompt)}</legend>${input}</fieldset><p id="error" class="error" role="alert"></p>
   ${!locked?`<div class="actions"><button class="primary" type="submit">${q.type==='list'?'Submit list':'Submit answer'}</button><button type="button" data-action="unknown">I don’t know</button></div>`:''}</form>
-  <div id="response" aria-live="polite">${session.stage==='compare'?compareMarkup(q):session.stage==='feedback'?feedbackMarkup(q,session.answers[session.index]):''}</div></section>`;
+  <div id="response" aria-live="polite">${session.stage==='compare'?compareMarkup(q):session.stage==='feedback'?feedbackMarkup(q,answerFor(q)):''}</div></section>
+  <nav class="qnav" aria-label="Move between questions">
+    <button data-action="prev" ${session.index===0?'disabled':''}>&larr; Previous</button>
+    <label class="jumpwrap"><span class="small">Jump to</span>
+      <select id="jump" aria-label="Jump to a question">${session.queue.map((row,i)=>{
+        const qq=byId.get(row.id),a=answerFor(qq);
+        const mark=a?(a.correct?'\u2713':'\u2717'):'\u25cb';
+        const kind=qq.type==='mcq'?'MCQ':qq.type==='tf'?'T/F':'Match';
+        return `<option value="${i}"${i===session.index?' selected':''}>${mark} ${i+1}. Ch${qq.chapter} · ${kind}</option>`;
+      }).join('')}</select></label>
+    <button data-action="nextq" ${session.index+1===session.queue.length?'disabled':''}>Next &rarr;</button>
+    <button data-action="finish">Finish &amp; see results</button>
+  </nav>
+  <p class="small qnav-note">${answeredCount()} of ${session.queue.length} answered. You can move freely and come back to anything you skip; unanswered questions do not count against you until you finish.</p>`;
   const form=document.getElementById('answer-form');form.addEventListener('submit',e=>{e.preventDefault();submit(false)});
   app.querySelectorAll('input[name="answer"]').forEach(el=>el.addEventListener('change',()=>{session.choice=q.type==='tf'?el.value==='true':Number(el.value);save()}));
+  const jump=document.getElementById('jump');if(jump)jump.addEventListener('change',()=>goTo(Number(jump.value)));
   app.querySelectorAll('[data-match]').forEach(el=>el.addEventListener('change',()=>{session.draft[Number(el.dataset.match)]=el.value;save()}));
   app.querySelectorAll('[data-item]').forEach(el=>el.addEventListener('input',()=>{session.draft[Number(el.dataset.item)]=el.value;save()}));
   bindChecks();
@@ -181,7 +203,7 @@ function gradeList(){
   const q=current();if(session.checks.length>q.required){document.getElementById('compare-error').textContent=`Select at most ${q.required} distinct items that were in your answer.`;return}
   record({id:q.id,correct:session.checks.length===q.required,picked:null,typed:[...session.draft],checks:[...session.checks],skipped:false,selfAssessed:true});
 }
-function record(a){session.answers.push(a);session.stage='feedback';save();render(false);document.querySelector('.feedback').scrollIntoView({block:'nearest'})}
+function record(a){const i=session.answers.findIndex(x=>x.id===a.id);if(i>=0)session.answers[i]=a;else session.answers.push(a);session.stage='feedback';save();render(false);document.querySelector('.feedback').scrollIntoView({block:'nearest'})}
 function answerText(q,a){if(a.skipped)return 'I don’t know';if(q.type==='mcq')return q.choices[a.picked]?.text||'';if(q.type==='tf')return a.picked?'True':'False';if(q.type==='match')return q.pairs.map((pr,i)=>`${pr.left} → ${q.pairs[Number(a.typed[i])]?.right??'(blank)'}`).join('; ');return a.typed.join(' / ')}
 function feedbackMarkup(q,a,review=false){
   const verdict=a.correct?'correct':'incorrect';
@@ -196,8 +218,23 @@ function feedbackMarkup(q,a,review=false){
   if(!review)body+=`<div class="actions">${q.type==='list'&&a.selfAssessed?'<button data-action="reassess">Adjust list assessment</button>':''}<button class="primary" data-action="next">${session.index+1===session.queue.length?'See results':'Next question →'}</button></div>`;
   return `<section class="feedback ${verdict}"><h3 class="verdict ${verdict}">${a.correct?'✓ Correct':'✕ Incorrect'}${a.selfAssessed?' · self-assessed':''}</h3>${body}</section>`;
 }
-function next(){if(session.stage!=='feedback')return;session.index++;session.choice=null;session.draft=[];session.checks=[];
-  if(session.index===session.queue.length){session.stage='done';archiveResult()}else session.stage='question';save();render(true)}
+function stash(){if(!session||session.stage!=='question')return;const q=current();
+  session.picks=session.picks||{};session.drafts=session.drafts||{};
+  session.picks[q.id]=session.choice;session.drafts[q.id]=[...(session.draft||[])]}
+function goTo(i){
+  if(!session||i<0||i>=session.queue.length)return;
+  stash();session.index=i;session.checks=[];
+  const q=current(),a=answerFor(q);
+  if(a){session.stage='feedback';session.choice=a.picked;session.draft=[...(a.typed||[])]}
+  else{session.stage='question';session.picks=session.picks||{};session.drafts=session.drafts||{};
+    session.choice=session.picks[q.id]??null;session.draft=[...(session.drafts[q.id]||[])]}
+  save();render(true)}
+function finish(){if(!session)return;stash();session.stage='done';archiveResult();save();render(true)}
+function next(){
+  if(session.index+1<session.queue.length){goTo(session.index+1);return}
+  const gap=session.queue.findIndex((row,i)=>!answerFor(byId.get(row.id)));
+  if(gap>=0){goTo(gap);return}
+  finish()}
 function archiveResult(){if(session.savedResult)return;const t=stats(session.answers);history.push({label:label(),...t,lists:session.answers.some(a=>a.selfAssessed),date:new Date().toISOString()});history=history.slice(-8);session.savedResult=true}
 function chapterSummary(c){const aa=session.answers.filter(a=>byId.get(a.id).chapter===c);if(!aa.length)return '';const t=stats(aa);return `<div class="card"><h3>Chapter ${c}${session.retry?' · retry':''}</h3><div class="score-big">${t.percent}%</div><p>${t.correct} correct / ${t.total}<br>${t.incorrect} incorrect / ${t.total}</p><span class="small">${aa.filter(a=>a.selfAssessed).length} self-assessed list questions</span></div>`}
 function renderResults(){
@@ -209,7 +246,7 @@ function renderResults(){
   <section class="card" style="margin-top:26px"><h2>Topics to revisit</h2>${topics.size?`<table><thead><tr><th>Topic</th><th>Missed</th></tr></thead><tbody>${[...topics].sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</tbody></table>`:'<p>No missed questions in this attempt.</p>'}</section>
   <section class="card"><h2>Review missed questions</h2>${missed.length?missed.map(a=>{const q=byId.get(a.id);return `<details><summary>${esc(q.id)} · ${esc(q.prompt)}</summary>${feedbackMarkup(q,a,true)}</details>`}).join(''):'<p>You answered every question correctly.</p>'}</section>`;
 }
-function render(top=false){if(home||!session)renderHome();else if(session.stage==='done')renderResults();else renderQuestion();storageStatus();if(top)window.scrollTo(0,0)}
+function render(top=false){const atHome=home||!session;if(atHome)renderHome();else if(session.stage==='done')renderResults();else renderQuestion();const f=document.getElementById('site-foot');if(f)f.style.display=atHome?'':'none';storageStatus();if(top)window.scrollTo(0,0)}
 app.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;switch(b.dataset.action){
 case 'start':start(b.dataset.mode);break;
 case 'home':home=true;save();render(true);break;
@@ -217,12 +254,15 @@ case 'resume':home=false;render(true);break;
 case 'unknown':submit(true);break;
 case 'grade-list':gradeList();break;
 case 'next':next();break;
+case 'prev':goTo(session.index-1);break;
+case 'nextq':goTo(session.index+1);break;
+case 'finish':finish();break;
 case 'reassess':{if(session.stage!=='feedback')break;const a=session.answers.pop();session.stage='compare';session.checks=[...a.checks];save();render(false);break}
 case 'retry':start(session.mode,session.answers.filter(a=>!a.correct).map(a=>a.id));break;
 }});
 storageStatus();render();
 </script>
-<footer class="site-foot"><div><div class="fn">Built by Yasir Alharbi</div><div class="fd">DFIR · SOC · AI</div></div>
+<footer class="site-foot" id="site-foot"><div><div class="fn">Built by Yasir Alharbi</div><div class="fd">DFIR · SOC · AI</div></div>
 <a class="folink" href="https://yasir-alharbi.github.io/" target="_blank" rel="noopener">View my portfolio <span aria-hidden="true">&rarr;</span></a></footer>
 </body>
 </html>
