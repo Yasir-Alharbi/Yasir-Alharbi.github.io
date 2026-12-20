@@ -404,6 +404,8 @@
           <div class="row"><button id="saveClients" class="primary">Save clients</button><span id="profileStatus" class="status" role="status"></span></div>
           <details id="advanced"><summary>What Sirr knows</summary>
             <p class="small">Everything Sirr learned and everything you chose to hide or keep. Remove anything that is wrong.</p>
+            <div class="row never-row"><input id="neverHide" placeholder="Never hide, for example a partner's domain" aria-label="A value Sirr should never hide" dir="auto" autocomplete="off" spellcheck="false"><button id="addNeverHide">Never hide</button></div>
+            <p class="small">Well-known public names such as microsoft.com always stay readable, unless you listed them for a client.</p>
             <input id="knownFilter" type="search" placeholder="Find a value" aria-label="Find a value" dir="auto" autocomplete="off">
             <div id="knownCount" class="status" role="status"></div>
             <div id="known" class="known"></div>
@@ -470,6 +472,7 @@
           </div>
           <div class="row"><button id="unmaskButton" class="primary">Unmask</button><button id="copyUnmasked">Copy</button></div>
           <div id="unmaskStatus" class="summary" role="status"></div>
+          <div id="answerChecks" class="hidden"><h3>Check the AI's answer</h3><p class="small">These were left as they are. Fix them in the AI's answer before you use it.</p><div id="answerList"></div></div>
         </section>
         <section class="card files">
           <h2>Local text-file mode</h2>
@@ -1003,6 +1006,8 @@
   // Only host-shaped labels (digit + 2 letters: DC01, BH-WKS-0142) are learned as bare hosts.
   const hostShaped=v=>v.length>=3&&/\d/.test(v)&&(v.match(/[A-Za-z]/g)||[]).length>=2;
   const LEARNED_TYPES = new Set(["domain","netbios","host","user","prefix"]);
+  // "Never hide" can hold anything Check these lists (a public IP, a person, an email...).
+  const KEEP_TYPES = new Set([...LEARNED_TYPES,"ip","person","email","word"]);
   const GENERIC_SUFFIXES = new Set(["company","co","ltd","llc","inc","group","holding","holdings","corp","corporation","est","establishment"]);
   const PUBLIC_DOMAINS = new Set(["microsoft.com","windows.com","google.com","github.com","amazon.com","office.com","live.com","cloudflare.com"]);
   const enc = new TextEncoder();
@@ -1243,15 +1248,16 @@
     transform(kind,real,c){if(kind==="client")return this.client(real,c);if(kind==="netbios")return this.netbios(real,c);if(["host","hostname","domain"].includes(kind))return real.includes(".")?this.domain(real,c):this.host(real,c);if(kind==="email"){const m=real.match(/^([\s\S]*)(@|%40)([\s\S]*)$/),f=`${this.user(m[1],c,true)}${m[2]}${this.domain(m[3],c)}`;return this.remember(kind,c,real,f);}if(kind==="url"){const m=real.match(/^(https?:\/\/)([^/:]+)(.*)$/i),f=`${m[1]}${this.domain(m[2],c)}${m[3]}`;return this.remember(kind,c,real,f);}if(kind==="domain_user"){const m=real.match(/^([A-Za-z][A-Za-z0-9_.-]*)(\\{1,2}|%5[Cc])([\s\S]+)$/),f=this.netbios(m[1],c)+m[2]+this.user(m[3],c);return this.remember(kind,c,real,f);}if(kind==="user_path"){const m=real.match(/^(C:(?:\\{1,2}|%5C)Users(?:\\{1,2}|%5C))([\s\S]+)$/i),f=m[1]+this.user(m[2],c);return this.remember(kind,c,real,f);}if(kind==="user")return this.user(real,c);if(["word","person"].includes(kind))return this.numbered("word",c,real,"WORD_");if(kind==="sid"){const n=nextNumber(this.v,`${c||"_"}|sid`);return this.remember(kind,c,real,`S-1-5-21-100000000${n}-200000000${n}-300000000${n}-1001`);}return this.numbered(kind,c,real,{mac:"MAC_",phone:"PHONE_",ticket:"TICKET_",secret:"SECRET_"}[kind]||"VALUE_");}
   }
   function warningsFor(text,profiles,spans){const out=new Set(),ranges=spans.map(s=>[s.start,s.end]);for(const p of profiles){const starts=new Set(p.names.map(n=>n.split(/\s+/)[0].toLowerCase()));matches(/\b[A-Z][a-z]{2,}\b/g,text,m=>{if(starts.has(m[0].toLowerCase())&&!overlapsSorted(m.index,m.index+m[0].length,ranges))out.add("possible profile-name fragment remains");});}matches(/(?:(?<![\w@%-])|(?<=%)(?![0-9A-Fa-f]{2})|(?<=%[0-9A-Fa-f]{2}))(?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*(?![\w-])/g,text,m=>{if(INTERNAL_TLDS.has(m[0].toLowerCase().split(".").pop())&&!overlapsSorted(m.index,m.index+m[0].length,ranges))out.add("unknown internal-looking domain remains");});return [...out].sort();}
-  function checkThese(text,keep=[],fakes=[]){const fakeSet=new Set(fakes.map(x=>String(x).toLowerCase()));const seen=new Set(),kept=new Set(keep.map(x=>`${x.type}|${x.value.toLowerCase()}`)),out=[],protectedRanges=[];matches(/hxxps?:\/\/\S+|(?:[A-Za-z0-9-]+\[\.\])+(?:[A-Za-z]{2,})/gi,text,m=>protectedRanges.push([m.index,m.index+m[0].length]));const used=new IntervalIndex(protectedRanges),add=(type,m,value=m[0],start=m.index)=>{const k=`${type}|${value.toLowerCase()}`;if(kept.has(k)||seen.has(k)||used.overlaps(start,start+value.length)||!worthChecking(type,value))return;seen.add(k);out.push({type,value});used.add(start,start+value.length);};
+  function checkThese(text,keep=[],fakes=[]){const fakeSet=new Set(fakes.map(x=>String(x).toLowerCase()));const seen=new Set(),kept=new Set(keep.map(x=>String(x.value).toLowerCase())),out=[],protectedRanges=[];matches(/hxxps?:\/\/\S+|(?:[A-Za-z0-9-]+\[\.\])+(?:[A-Za-z]{2,})/gi,text,m=>protectedRanges.push([m.index,m.index+m[0].length]));const used=new IntervalIndex(protectedRanges),add=(type,m,value=m[0],start=m.index)=>{const k=`${type}|${value.toLowerCase()}`;if(kept.has(value.toLowerCase())||seen.has(k)||used.overlaps(start,start+value.length)||!worthChecking(type,value))return;seen.add(k);out.push({type,value});used.add(start,start+value.length);};
     matches(/(?<![\w.-])(?:[A-Za-z]{2,}(?:[-_.][A-Za-z0-9]+)*[-_.][A-Za-z0-9-]*\d+|(?:SRV|DC|WKS|SQL|FS|APP)[-_.]?\d+)(?![\w.-])/gi,text,m=>add("host",m));
     matches(/(?:(?<![\w@%-])|(?<=%)(?![0-9A-Fa-f]{2})|(?<=%[0-9A-Fa-f]{2}))(?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*(?![\w-])/g,text,m=>{const v=m[0].toLowerCase();if(v.includes("[.]")||v.endsWith(".example")||PUBLIC_DOMAINS.has(v)||[...PUBLIC_DOMAINS].some(x=>v.endsWith("."+x)))return;add("domain",m);});
-    matches(/\b(?:user|username|account|logon)\b\s*(?:name\s*)?[:=]\s*([a-z][a-z0-9_.-]{2,})/gi,text,m=>{const v=m[1],s=m.index+m[0].lastIndexOf(v);if(v===v.toLowerCase())add("user",m,v,s);});const SIRR_FAKES=parseNetwork("198.18.0.0/15");matches(/(?<![A-Za-z0-9.:])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\/\d{1,2}(?![A-Za-z0-9.])/g,text,m=>{if(fakeSet.has(m[0].toLowerCase()))return;let n;try{n=parseNetwork(m[0]);}catch{return;}if(normalPublic(n)&&!contains(SIRR_FAKES,n))add("ip",m);});matches(/(?<![A-Za-z0-9.:])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![A-Za-z0-9:]|\.\d)/g,text,m=>{if(fakeSet.has(m[0])||WELL_KNOWN_IPS.has(m[0])||text[m.index+m[0].length]==="/")return;let ip;try{ip=parseAddress(m[0]);}catch{return;}if(normalPublic(ip))add("ip",m);});matches(/(?<![A-Za-z0-9:.])(?:[0-9A-Fa-f]{1,4}:){2,7}:?[0-9A-Fa-f]{0,4}(?![A-Za-z0-9:])/g,text,m=>{if(fakeSet.has(m[0].toLowerCase()))return;let ip;try{ip=parseAddress(m[0]);}catch{return;}if(ip.version===6&&normalPublic(ip))add("ip",m);});matches(/\b(?:Dr\.\s+)?[A-Z][a-z]{2,}\s+(?:Al[a-z]{3,}|Al-[A-Z][a-z]+|El[a-z]{3,}|Bin\s+[A-Z][a-z]+)\b/g,text,m=>add("person",m));return out;
+    matches(/\b(?:user|username|account|logon)\b\s*(?:name\s*)?[:=]\s*([a-z][a-z0-9_.-]{2,})/gi,text,m=>{const v=m[1],s=m.index+m[0].lastIndexOf(v);if(v===v.toLowerCase())add("user",m,v,s);});const SIRR_FAKES=parseNetwork("198.18.0.0/15");matches(/(?<![A-Za-z0-9.:])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\/\d{1,2}(?![A-Za-z0-9.])/g,text,m=>{if(fakeSet.has(m[0].toLowerCase()))return;let n;try{n=parseNetwork(m[0]);}catch{return;}if(normalPublic(n)&&!contains(SIRR_FAKES,n))add("ip",m);});matches(/(?<![A-Za-z0-9.:])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![A-Za-z0-9:]|\.\d)/g,text,m=>{if(fakeSet.has(m[0])||WELL_KNOWN_IPS.has(m[0])||text[m.index+m[0].length]==="/")return;let ip;try{ip=parseAddress(m[0]);}catch{return;}if(normalPublic(ip))add("ip",m);});matches(/(?<![A-Za-z0-9:.])(?:[0-9A-Fa-f]{1,4}:){2,7}:?[0-9A-Fa-f]{0,4}(?![A-Za-z0-9:])/g,text,m=>{if(fakeSet.has(m[0].toLowerCase()))return;let ip;try{ip=parseAddress(m[0]);}catch{return;}if(ip.version===6&&normalPublic(ip))add("ip",m);});matches(/\b(?:Dr\.\s+)?[A-Z][a-z]{2,}\s+(?:Al[a-z]{3,}|Al-[A-Z][a-z]+|El[a-z]{3,}|Bin\s+[A-Z][a-z]+)\b/g,text,m=>add("person",m));
+    secondLook(text,kept,fakeSet,out);return out;
   }
-  async function mask(text,profiles,vault,allIps=false){
-    vault.settings.all_ips=!!allIps;learnFromVault(vault,profiles);const spans=findSpans(text,profiles,allIps),factory=new Factory(vault,profiles,text),key=await crypto.subtle.importKey("raw",unb64(vault.key),{name:"HMAC",hash:"SHA-256"},false,["sign"]),cache=bitCache(vault.key),byId=new Map(profiles.map(p=>[p.id,p])),pieces=[],preview=[],counts={},ranges=[];let cursor=0,outLen=0;
+  async function mask(text,profiles,vault,allIps=false,keep=[]){
+    vault.settings.all_ips=!!allIps;learnFromVault(vault,profiles);const {left:spans,kept}=neverHidden(findSpans(text,profiles,allIps),profiles,keep),factory=new Factory(vault,profiles,text),key=await crypto.subtle.importKey("raw",unb64(vault.key),{name:"HMAC",hash:"SHA-256"},false,["sign"]),cache=bitCache(vault.key),byId=new Map(profiles.map(p=>[p.id,p])),pieces=[],preview=[],counts={},ranges=[];let cursor=0,outLen=0;
     for(const s of spans){const plain=text.slice(cursor,s.start);pieces.push(plain);outLen+=plain.length;let fake;if(s.kind==="ip"||s.kind==="cidr"){const k=`${s.client||"_"}|${s.kind}|${s.value}`;if(vault.forward[k]!=null)fake=vault.forward[k];else{fake=await mapText(s.value,byId.get(s.client)?.public_ranges||[],s.client||"",allIps,key,cache);if(fake==null){pieces.push(s.value);outLen+=s.value.length;cursor=s.end;continue;}fake=uniqueFake(fake,s.value,vault.reverse);vault.forward[k]=fake;vault.reverse[fake]=s.value;factory.used.add(fake.toLowerCase());}}else fake=factory.transform(s.kind,s.value,s.client);pieces.push(fake);ranges.push({start:outLen,end:outLen+fake.length,kind:s.kind});outLen+=fake.length;if(s.kind==="client"){const t=text.slice(s.end).match(/^(?:['’]s|s)?(?:\s+[^\W\d_][\w-]*)?/u)?.[0]||"";if(t)vault.reverse[fake+t]=s.value+t;}counts[s.kind]=(counts[s.kind]||0)+1;preview.push([s.kind,s.value,fake]);cursor=s.end;}
-    pieces.push(text.slice(cursor));const output=pieces.join("");return {text:output,report:{counts:Object.entries(counts).sort(),warnings:warningsFor(text,profiles,spans),preview,ranges,check_these:checkThese(output)}};
+    pieces.push(text.slice(cursor));const output=pieces.join("");return {text:output,report:{counts:Object.entries(counts).sort(),kept:new Set(kept.map(k=>k.value.toLowerCase())).size,warnings:warningsFor(text,profiles,[...spans,...kept]),preview,ranges,check_these:checkThese(output)}};
   }
   function unmask(text,vault){const keys=Object.keys(vault.reverse).sort((a,b)=>b.length-a.length);if(!keys.length)return {text,count:0};const re=new RegExp(keys.map(esc).join("|"),"g");let count=0;return {text:text.replace(re,m=>{count++;return vault.reverse[m];}),count};}
   function commonPrefix(a,b,bits){let n=0;for(let i=bits-1;i>=0;i--){if(((a>>BigInt(i))&1n)!==((b>>BigInt(i))&1n))break;n++;}return n;}
@@ -1292,7 +1298,7 @@
         if(line.startsWith("learned:")&&section.current){const fields=splitMapFields(line.slice(8));if(fields.length!==2||!LEARNED_TYPES.has(fields[0])||!fields[1])dataError(number);section.current.text.push(`learned: ${fields[0]} | ${fields[1]}`);continue;}
         if(section.current&&/^(?:name|domain|netbios|host_prefix|public_range|user|word):/.test(line)){section.current.text.push(line);continue;}
       }else if(section?.kind==="keep"){
-        if(line.startsWith("keep:")){const fields=splitMapFields(line.slice(5));if(fields.length!==2||!LEARNED_TYPES.has(fields[0])||!fields[1])dataError(number);keep.push({type:fields[0],value:fields[1]});continue;}
+        if(line.startsWith("keep:")){const fields=splitMapFields(line.slice(5));if(fields.length!==2||!KEEP_TYPES.has(fields[0])||!fields[1])dataError(number);keep.push({type:fields[0],value:fields[1]});continue;}
       }else if(section?.kind==="client"){
         const at=line.indexOf(":"),key=at<0?"":line.slice(0,at).trim(),value=at<0?"":line.slice(at+1).trim();
         if(["name","domain","netbios","host_prefix","public_range","user","word","learned"].includes(key)){
@@ -1385,7 +1391,98 @@
     for(const x of file.unknown||[])if(!state.unknown.includes(x))state.unknown.push(x);
     return {renamed};
   }
-  window.SirrEngine={parseProfiles,newVault,mask,unmask,parseAddress,parseNetwork,formatAddress,findSpans,commonPrefix,b64,unb64,parseDataFile,serializeDataFile,mergeData,nameVariants,learnFromText,checkThese};
+  /* ---------- Second look: what can still name the client after masking ---------- */
+  const WEBMAIL=new Set(["gmail.com","googlemail.com","outlook.com","hotmail.com","live.com","msn.com","yahoo.com","icloud.com","me.com","aol.com","proton.me","protonmail.com","gmx.com","yandex.com","mail.ru","zoho.com"]);
+  // Upper-case words before a backslash that are not Windows domains.
+  const NOT_DOMAINS=new Set(["AUTHORITY","SERVICE","BUILTIN","APPPOOL","MANAGER","HOST","MACHINE","WORKGROUP","SOFTWARE","SYSTEM","SAM","SECURITY","HARDWARE","HKLM","HKCU","HKCR","HKU","HKCC"]);
+  const SHARED_FOLDERS=new Set(["public","default","default user","all users","administrator","defaultapppool"]);
+  const MARKED=/(?<![A-Za-z0-9])(?:HOST-\d+|(?:USER|WORD|MAC|PHONE|TICKET|SECRET|VALUE)_\d+|DOMAIN_[A-Z]\d*|client-[a-z](?:-\d+)?)(?![A-Za-z0-9])/i;
+  // How "Hide" hides a leftover so the next mask catches it everywhere.
+  const hideName=v=>v.includes(".")?{type:"domain",value:v}:hostShaped(v)?{type:"host",value:v}:{type:"word",value:v};
+  function secondLook(text,kept,fakes,out){
+    const seen=new Set(out.map(x=>x.value.toLowerCase()));
+    const put=(type,value,hide,why)=>{const k=value.toLowerCase();if(seen.has(k)||kept.has(k)||kept.has(hide.value.toLowerCase())||fakes.has(k)||MARKED.test(value))return;seen.add(k);out.push({type,value,hide,why});};
+    // Emails Sirr does not know: a person's private address, or a company's own domain.
+    matches(/(?<![\p{L}\p{N}_.+%-])[\p{L}\p{N}_.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?![A-Za-z0-9-])/gu,text,m=>{
+      const at=m[0].lastIndexOf("@"),local=m[0].slice(0,at),d=m[0].slice(at+1).toLowerCase();
+      if(d.endsWith(".example")||/^user_?\d+$/i.test(local))return;
+      const mail=WEBMAIL.has(d)||PUBLIC_NAMES.has(d);
+      put("email",m[0],mail?{type:"word",value:local}:{type:"domain",value:d},WEBMAIL.has(d)?"a private email address":mail?"an email address of a person":"an email address of a domain Sirr does not know");
+    });
+    // DOMAIN\user of a Windows domain Sirr has not been told about.
+    matches(/(?<![\w\\\/.$%-])([A-Z][A-Z0-9-]{1,14})(\\{1,2})([A-Za-z0-9][\w.$-]{0,63})(?![\w\\$])/g,text,m=>{
+      if(!NOT_DOMAINS.has(m[1]))put("netbios",m[0],{type:"netbios",value:m[1]},"a user of a Windows domain Sirr does not know");
+    });
+    // \\server\share (not C:\\Users\\x, a JSON-escaped path)
+    matches(/(?<![\\\w:])\\{2,4}([A-Za-z0-9][A-Za-z0-9_.-]{0,62}[A-Za-z0-9])(?=\\|[\s"'<>]|$)/g,text,m=>{
+      const h=m[1];
+      if(!/^\d+(?:\.\d+){3}$/.test(h)&&!/^localhost$/i.test(h)&&!h.toLowerCase().endsWith(".example"))put("host",h,hideName(h),"a server name in a share path");
+    });
+    // User folders the masking does not read: C:/Users/x, D:\Users\x, /home/x (C:\Users\x is masked).
+    matches(/(?<![\w\\\/])(?:([A-Za-z]):(\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss]|(?<!\b(?:GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH|PROPFIND)\s)\/(?:home|Users))(?:\\{1,2}|\/)([^\\\/\s"'<>|:*?,;()\[\]{}]+)/g,text,m=>{
+      const name=m[3].replace(/\.+$/,"");if(!name)return;
+      if(SHARED_FOLDERS.has(name.toLowerCase())||(/^c$/i.test(m[1]||"")&&m[2]&&m[2][0]==="\\"))return;
+      if(!m[1]&&name.includes("."))return;
+      put("user",m[0].slice(0,m[0].length-m[3].length+name.length),userShaped(name)?{type:"user",value:name}:{type:"word",value:name},"a user folder");
+    });
+  }
+
+  /* ---------- Check the AI's answer: masks the AI changed or made up ---------- */
+  const ANSWER_TOKENS=/(?<![A-Za-z0-9_])(?:HOST-\d+|(?:USER|WORD|MAC|PHONE|TICKET|SECRET|VALUE)_\d+|DOMAIN_[A-Z]\d*|S-1-5-21-100000000\d+-200000000\d+-300000000\d+-\d+)(?![A-Za-z0-9_])|(?<![A-Za-z0-9])(?:Client [A-Z]|CLIENT [A-Z]|Client[A-Z]|CLIENT[A-Z]|Client-[A-Z]|CLIENT-[A-Z]|client-[a-z])\d*(?![A-Za-z0-9])/g;
+  const ANSWER_FOLDED=/(?<![A-Za-z0-9_])(?:host-\d+|(?:user|word|mac|phone|ticket|secret|value)_\d+|domain_[a-z]\d*)(?![A-Za-z0-9_])/gi;
+  const SIRR_PUBLIC=["198.18.0.0/15","2001:db8::/32"].map(x=>parseNetwork(x));
+  function checkAnswer(text,vault){
+    const keys=Object.keys(vault.reverse).sort((a,b)=>b.length-a.length),byFold=new Map(),out=[],seen=new Set();
+    for(const k of keys)if(!byFold.has(k.toLowerCase()))byFold.set(k.toLowerCase(),k);
+    // Only the text that unmasking leaves as it is.
+    const parts=[];let at=0;
+    if(keys.length)for(const m of text.matchAll(new RegExp(keys.map(esc).join("|"),"g"))){parts.push(text.slice(at,m.index));at=m.index+m[0].length;}
+    parts.push(text.slice(at));
+    const add=(value,why)=>{const k=value.toLowerCase();if(!seen.has(k)){seen.add(k);out.push({value,why});}};
+    const judge=value=>{const known=byFold.get(value.toLowerCase());add(value,known?`Sirr made "${known}". The AI changed its letter case, so it was not restored.`:"Not a mask of this case. The AI may have changed or made it up, or it is from another case.");};
+    for(const part of parts){
+      for(const m of part.matchAll(ANSWER_TOKENS))if(m[0]!=="CLIENTS")judge(m[0]);
+      for(const m of part.matchAll(ANSWER_FOLDED))judge(m[0]);
+      for(const m of part.matchAll(/(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9]|\.\d|\/\d)|(?<![0-9A-Fa-f:])2001:0?db8:[0-9A-Fa-f:]*[0-9A-Fa-f](?![0-9A-Fa-f:]|\/\d)/gi)){
+        let ip;try{ip=parseAddress(m[0]);}catch{continue;}
+        if(SIRR_PUBLIC.some(n=>contains(n,ip)))add(m[0],"Looks like an address Sirr made, but it is not from this case. The AI may have changed it.");
+      }
+    }
+    return out;
+  }
+
+  /* ---------- Never hide: well-known public names and the analyst's own list ---------- */
+  // Exact names (and www.) only: a subdomain can name a tenant (contoso.sharepoint.com).
+  const PUBLIC_NAMES=new Set("microsoft.com windows.com windowsupdate.com office.com office365.com outlook.com live.com microsoftonline.com msn.com bing.com msftncsi.com msftconnecttest.com google.com gstatic.com googleapis.com youtube.com github.com githubusercontent.com amazon.com cloudflare.com apple.com icloud.com mozilla.org mozilla.net digicert.com letsencrypt.org globalsign.com sectigo.com verisign.com virustotal.com adobe.com java.com oracle.com ubuntu.com debian.org python.org pypi.org npmjs.com docker.com docker.io facebook.com linkedin.com twitter.com x.com whatsapp.com zoom.us slack.com dropbox.com yahoo.com gmail.com hotmail.com".split(" "));
+  // Every value a client profile names or has learned, in lower case. Not what masking recorded on
+  // its own under "Unassigned" (unknown internal names): the analyst's never-hide list wins there.
+  function clientValues(profiles,all=false){
+    const out=new Set();
+    for(const p of profiles){const learned=p.id==="unassigned"&&!all?[]:Object.values(p.learned||{}).flat();for(const v of [...(p.id==="unassigned"?[]:p.names),...p.domains,...p.netbios,...p.users,...p.words,...learned])out.add(String(v).toLowerCase().replace(/\.$/,""));}
+    return out;
+  }
+  // True when the value is, contains or sits under something a client profile lists.
+  function isClientValue(value,own){
+    const v=String(value).toLowerCase().replace(/\.$/,"");if(own.has(v))return true;
+    const labels=v.split(".");for(let i=1;i<labels.length-1;i++)if(own.has(labels.slice(i).join(".")))return true;
+    return v.split(/[\\/@:\s|]+|%40|%5c/).some(piece=>piece&&piece!==v&&isClientValue(piece,own));
+  }
+  function neverHidden(spans,profiles,keep){
+    const values=new Set(keep.map(k=>String(k.value).toLowerCase())),own=clientValues(profiles),listed=clientValues(profiles,true);
+    const hostOf=s=>{let v=s.value.toLowerCase();if(s.kind==="email")v=emailParts(v)[1];else if(s.kind==="url")v=v.replace(/^https?:\/\//,"").split(/[/:]/)[0];return v.replace(/\.$/,"");};
+    const kept=[];
+    const left=spans.filter(s=>{
+      // A client's own value is always hidden, whatever the lists below say.
+      if(isClientValue(s.value,own))return true;
+      const v=s.value.toLowerCase(),h=hostOf(s),name=["domain","hostname","host","url","email"].includes(s.kind);
+      if(values.has(v)||(name&&values.has(h))){kept.push(s);return false;}
+      if(name&&(PUBLIC_NAMES.has(h)||PUBLIC_NAMES.has(h.replace(/^www\./,"")))&&!isClientValue(s.value,listed)){kept.push(s);return false;}
+      return true;
+    });
+    return {left,kept};
+  }
+
+  window.SirrEngine={parseProfiles,newVault,mask,unmask,checkAnswer,isClientValue:(v,profiles)=>isClientValue(v,clientValues(profiles)),parseAddress,parseNetwork,formatAddress,findSpans,commonPrefix,b64,unb64,parseDataFile,serializeDataFile,mergeData,nameVariants,learnFromText,checkThese};
 })();
 </script><script>/* Sirr page: the screen and the browser's memory. Masking itself is in engine.js.
    Everything Sirr knows lives in this browser (IndexedDB). Nothing is sent anywhere. */
@@ -1509,6 +1606,8 @@
   function addPrivate(profile, type, value) {
     const row = privateRow(type, value);
     if (!profile.text.split("\n").includes(row)) profile.text += `\n${row}`;
+    // A value the analyst hides is no longer on the never-hide list.
+    if (state.keep) state.keep = state.keep.filter(k => fold(k.value) !== fold(value));
   }
 
   /* ---------- Screen ---------- */
@@ -1548,6 +1647,17 @@
     }));
     $("knownCount").textContent = !match.length ? "Nothing here yet." : match.length > MAX_ROWS ? `Showing ${MAX_ROWS} of ${match.length}. Type above to find one.` : `${match.length} shown.`;
   }
+  async function addNeverHide() {
+    const value = $("neverHide").value.trim();
+    if (!value || value.length > 200 || /[\x00-\x1f\x7f]/.test(value)) throw Error("Type one name or value, on one line.");
+    if (SirrEngine.isClientValue(value, profiles())) throw Error(`"${value}" belongs to one of your clients, so Sirr keeps hiding it. Remove it from the client first.`);
+    await change(() => {
+      state.keep = state.keep || [];
+      if (!state.keep.some(k => fold(k.value) === fold(value))) state.keep.push({ type: value.includes(".") ? "domain" : "host", value });
+    });
+    $("neverHide").value = "";
+    render(); note("profileStatus", `Sirr will leave "${value}" readable from the next mask.`);
+  }
   function forgetRow(item) {
     if (item.keep) {
       state.keep = state.keep.filter(k => !(k.type === item.keep.type && k.value === item.keep.value));
@@ -1577,21 +1687,27 @@
     parts.push(document.createTextNode(text.slice(at)));
     $("preview").replaceChildren(...parts);
   }
+  let openChecks = 0; // items under "Check these" when the masked text was made
   function showChecks(items) {
+    openChecks = items.length;
     $("checkThese").replaceChildren(...items.map(item => {
       const row = document.createElement("div"), code = document.createElement("code"), pick = document.createElement("select");
       const hide = document.createElement("button"), keep = document.createElement("button");
       row.className = "check-item"; code.textContent = item.value;
+      if (item.why) code.title = item.why;
       for (const p of clients()) pick.add(new Option(p.name, p.id));
       pick.add(new Option("No client", "unassigned"));
       pick.setAttribute("aria-label", `Client for ${item.value}`);
       hide.textContent = "Hide"; keep.textContent = "Keep";
-      hide.onclick = () => mask(() => addPrivate(state.profiles.find(x => x.id === pick.value) || unassigned(), item.type, item.value));
+      const how = item.hide || item;
+      hide.onclick = () => mask(() => addPrivate(state.profiles.find(x => x.id === pick.value) || unassigned(), how.type, how.value));
       keep.onclick = () => mask(() => {
         state.keep = state.keep || [];
-        if (!state.keep.some(x => x.type === item.type && fold(x.value) === fold(item.value))) state.keep.push(item);
+        if (!state.keep.some(x => fold(x.value) === fold(item.value))) state.keep.push({ type: item.type, value: item.value });
       });
-      row.append(code, pick, hide, keep);
+      row.append(code);
+      if (item.why) { const why = document.createElement("span"); why.className = "small"; why.textContent = item.why; row.append(why); }
+      row.append(pick, hide, keep);
       return row;
     }));
     if (!items.length) $("checkThese").textContent = "Nothing else looks sensitive.";
@@ -1616,13 +1732,39 @@
     const result = await change(async () => {
       applyTypedClients();
       edit?.();
-      const parsed = profiles(), r = await SirrEngine.mask(text, parsed, vault(), false); // public IPs: the analyst decides in "Check these"
+      const parsed = profiles(), r = await SirrEngine.mask(text, parsed, vault(), false, state.keep || []); // public IPs: the analyst decides in "Check these"
       mergeLearned(parsed);
       state.last_case = caseName;
       return { ...r, checks: SirrEngine.checkThese(r.text, state.keep || [], Object.keys(vault().reverse)) };
     });
     if ($("clientNames").value === typed) clientsEdited = false;
     return result;
+  }
+  const KIND_WORDS = {
+    client: ["client name", "client names"], word: ["hidden word", "hidden words"], person: ["person", "people"],
+    netbios: ["Windows domain", "Windows domains"], host: ["computer", "computers"], hostname: ["computer", "computers"],
+    domain: ["domain", "domains"], url: ["web address", "web addresses"], email: ["email address", "email addresses"],
+    domain_user: ["DOMAIN\\user name", "DOMAIN\\user names"], user_path: ["user folder", "user folders"],
+    user: ["user name", "user names"], ip: ["IP address", "IP addresses"], cidr: ["network", "networks"],
+    mac: ["MAC address", "MAC addresses"], sid: ["SID", "SIDs"], phone: ["phone number", "phone numbers"],
+    ticket: ["ticket number", "ticket numbers"], secret: ["password", "passwords"]
+  };
+  const WARNING_WORDS = {
+    "possible profile-name fragment remains": "Part of a client name may still be visible.",
+    "unknown internal-looking domain remains": "An internal-looking domain is still visible."
+  };
+  const USER_HINT = /\b(?:user(?:name)?|account\s+name|logon\s+name)\s*[:=]\s*(?!-|SYSTEM\b)[^\s,;]|\blogged\s+on\s+as\s+\S/i;
+  // What was masked, in words, and what may still need a look. Warns when something may show.
+  function summary(text, report, checks) {
+    const counts = report.counts.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const total = counts.reduce((sum, [, n]) => sum + n, 0), out = [];
+    out.push(total ? `Masked ${total}: ${counts.map(([kind, n]) => { const w = KIND_WORDS[kind] || [kind, kind]; return `${n} ${n === 1 ? w[0] : w[1]}`; }).join(", ")}.` : "Nothing was masked.");
+    if (report.kept) out.push(`${report.kept} left readable because you chose never to hide ${report.kept === 1 ? "it" : "them"}, or ${report.kept === 1 ? "it is a" : "they are"} well-known public name${report.kept === 1 ? "" : "s"}.`);
+    for (const w of report.warnings || []) out.push(WARNING_WORDS[w] || w);
+    const users = counts.some(([kind]) => ["user", "domain_user", "user_path", "email"].includes(kind));
+    if (!users && USER_HINT.test(text)) out.push("The text mentions a user account, but no user name was masked. Check it.");
+    if (checks.length) out.push(`${checks.length} ${checks.length === 1 ? "item" : "items"} under "Check these" may still be sensitive.`);
+    return { text: out.join(" "), warn: out.length > (report.kept ? 2 : 1) || !total };
   }
   async function mask(edit) {
     const text = $("maskInput").value;
@@ -1634,27 +1776,41 @@
       $("maskOutput").value = r.text;
       showPreview(r.text, r.report.ranges);
       showChecks(r.checks);
-      note("maskStatus", r.report.counts.map(x => x.join(": ")).join(" / ") || "No replacements");
+      const said = summary(text, r.report, r.checks);
+      note("maskStatus", said.text, said.warn);
       dropSelection();
       render();
       return r;
     } catch (e) {
       // Never leave an older result on screen that looks like the answer to this text.
-      $("maskOutput").value = ""; $("preview").replaceChildren(); $("checkThese").replaceChildren();
+      $("maskOutput").value = ""; $("preview").replaceChildren(); $("checkThese").replaceChildren(); openChecks = 0;
       note("maskStatus", e.message, true);
     } finally { window.resumeFx?.(); }
   }
   async function unmask() {
     await guarded("unmaskStatus", async () => {
       await refresh();
-      const r = SirrEngine.unmask($("unmaskInput").value, vault());
+      const r = SirrEngine.unmask($("unmaskInput").value, vault()), issues = SirrEngine.checkAnswer($("unmaskInput").value, vault());
       $("unmaskOutput").value = r.text;
-      note("unmaskStatus", r.count ? `Restored ${r.count} values.` : `No masked values from the case "${caseLabel(caseName)}" were found. If you used a separate case, choose it first.`, !r.count);
+      showAnswerChecks(issues);
+      const odd = issues.length ? ` ${issues.length} ${issues.length === 1 ? "value looks" : "values look"} like a mask but ${issues.length === 1 ? "was" : "were"} not restored. See below.` : "";
+      note("unmaskStatus", (r.count ? `Restored ${r.count} values.` : `No masked values from the case "${caseLabel(caseName)}" were found. If you used a separate case, choose it first.`) + odd, !r.count || !!issues.length);
     });
+  }
+  function showAnswerChecks(items) {
+    $("answerList").replaceChildren(...items.map(item => {
+      const row = document.createElement("div"), code = document.createElement("code"), why = document.createElement("span");
+      row.className = "check-item"; code.textContent = item.value; why.className = "small"; why.textContent = item.why;
+      row.append(code, why);
+      return row;
+    }));
+    $("answerChecks").classList.toggle("hidden", !items.length);
   }
   async function copy(from, statusId) {
     await guarded(statusId, async () => {
       if (!$(from).value) throw Error("Nothing to copy yet.");
+      if (from === "maskOutput" && openChecks && !confirm(`${openChecks} ${openChecks === 1 ? "item" : "items"} under "Check these" may still be sensitive. Copy anyway?`))
+        return note(statusId, 'Not copied. Hide or keep each item under "Check these" first.', true);
       await navigator.clipboard.writeText($(from).value);
       note(statusId, "Copied.");
     });
@@ -1767,7 +1923,8 @@
     });
   }
   function clearScreen() {
-    for (const id of ["maskInput", "maskOutput", "unmaskInput", "unmaskOutput", "clientNames", "knownFilter", "textFiles"]) $(id).value = "";
+    for (const id of ["maskInput", "maskOutput", "unmaskInput", "unmaskOutput", "clientNames", "knownFilter", "textFiles", "neverHide"]) $(id).value = "";
+    showAnswerChecks([]); openChecks = 0;
     for (const id of ["preview", "checkThese"]) $(id).replaceChildren();
     for (const id of ["maskStatus", "unmaskStatus", "fileStatus", "caseStatus", "profileStatus"]) note(id, "");
     clientsEdited = maskWithoutClients = false; waiting = null; caseName = null;
@@ -1786,6 +1943,8 @@
   /* ---------- Buttons ---------- */
   $("maskButton").onclick = () => mask();
   $("unmaskButton").onclick = unmask;
+  $("addNeverHide").onclick = () => guarded("profileStatus", addNeverHide);
+  $("neverHide").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("addNeverHide").click(); } };
   $("copyMasked").onclick = () => copy("maskOutput", "maskStatus");
   $("copyUnmasked").onclick = () => copy("unmaskOutput", "unmaskStatus");
   $("maskFiles").onclick = () => textFiles("mask");
