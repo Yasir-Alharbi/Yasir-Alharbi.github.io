@@ -1009,7 +1009,8 @@
   // "Never hide" can hold anything Check these lists (a public IP, a person, an email...).
   const KEEP_TYPES = new Set([...LEARNED_TYPES,"ip","person","email","word"]);
   const GENERIC_SUFFIXES = new Set(["company","co","ltd","llc","inc","group","holding","holdings","corp","corporation","est","establishment"]);
-  const PUBLIC_DOMAINS = new Set(["microsoft.com","windows.com","google.com","github.com","amazon.com","office.com","live.com","cloudflare.com"]);
+  // Check these skips these and their subdomains: vendor names whose subdomains never name a customer.
+  const PUBLIC_DOMAINS = new Set(["microsoft.com","windows.com","google.com","github.com","amazon.com","office.com","live.com","cloudflare.com","windowsupdate.com","update.microsoft.com","msftncsi.com","msftconnecttest.com","gstatic.com","googleapis.com","digicert.com","letsencrypt.org","globalsign.com","sectigo.com","verisign.com","mozilla.net","ubuntu.com","debian.org","python.org","pypi.org","apple.com","adobe.com","java.com","bing.com","msn.com"]);
   const enc = new TextEncoder();
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
